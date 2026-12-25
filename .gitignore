@@ -1,0 +1,8 @@
+*.o
+*.d
+*.map
+source/f4hwn
+kitsune.bin
+build.log
+emulator/emu
+__pycache__/
