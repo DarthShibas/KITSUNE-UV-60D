@@ -28,12 +28,12 @@
 
 EEPROM_Config_t gEeprom = { 0 };
 
-// The buttons as they come: a digit held does what is printed on it
+// The buttons as they come, the same on all KITSUNE and MIKA radios. A digit held does what is printed on this one, but 1 scans
 static const uint8_t standardKeys[KEYS_N] = {
-    ACTION_OPT_MONITOR, ACTION_OPT_FLASHLIGHT, ACTION_OPT_SCAN, ACTION_OPT_ZONES, ACTION_OPT_CHANNELS,
-    ACTION_OPT_FM, ACTION_OPT_BAND, ACTION_OPT_A_B, ACTION_OPT_VFO_MR, ACTION_OPT_COPY,
+    ACTION_OPT_POWER, ACTION_OPT_SPECTRUM, ACTION_OPT_WEATHER, ACTION_OPT_MONITOR, ACTION_OPT_CHANNELS,
+    ACTION_OPT_FM, ACTION_OPT_SCAN, ACTION_OPT_A_B, ACTION_OPT_VFO_MR, ACTION_OPT_COPY,
     ACTION_OPT_WEATHER, ACTION_OPT_POWER, ACTION_OPT_VOX, ACTION_OPT_REVERSE, ACTION_OPT_CALL,
-    ACTION_OPT_SCAN, ACTION_OPT_SPECTRUM, ACTION_OPT_VFO_MR, ACTION_OPT_DTMF
+    ACTION_OPT_SCAN, ACTION_OPT_ZONES, ACTION_OPT_A_B, ACTION_OPT_DTMF
 };
 
 static void SaveKeys(void)
@@ -41,18 +41,33 @@ static void SaveKeys(void)
     uint8_t d[16] = {0};
     memcpy(d, gEeprom.KEYS + 5, KEYS_N - 5);
     d[14] = gEeprom.EXTRA;
-    d[15] = 'K';
+    d[15] = 'L';
     EEPROM_WriteBuffer(0x1BE0, d);
     EEPROM_WriteBuffer(0x1BE8, d + 8);
 }
 
-// The first start of v2: standard buttons, all channels
+// The first start of v2.3: the buttons and settings all KITSUNE and MIKA radios share. 0xFF: this byte stays.
+// The squelch, the VFOs, the locks and the stations stay
 static void MigrateKeys(void)
 {
+    static const uint8_t shared[4][8] = {
+        { 0xFF, 0xFF, 35, 0, 0, 0, 0xFF, 2 },       // 0E70: 3 minutes, no weather alert, no VOX, microphone 3 of 5
+        { 0x1A, 3, 0, 4, 1, 6, 1, 0xFF },           // 0E78: brightness, name and frequency, battery saver, dual watch, 30 s, quiet tail
+        { 1, 0xFF, 0xFF, 0xFF, 0xFF, 8, 0, 0xFF },  // 0E90: key beep, scan goes on after the signal, no lock timer
+        { 0xFF, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },    // 0EA8: no roger beep
+    };
+    static const uint8_t at[4] = { 0x70, 0x78, 0x90, 0xA8 };
     uint8_t d[8];
     EEPROM_ReadBuffer(0x1BE8, d, 8);
-    if (d[7] == 'K')
+    if (d[7] == 'L')
         return;
+    for (unsigned i = 0; i < 4; i++) {
+        EEPROM_ReadBuffer(0x0E00 + at[i], d, 8);
+        for (unsigned k = 0; k < 8; k++)
+            if (shared[i][k] != 0xFF)
+                d[k] = shared[i][k];
+        EEPROM_WriteBuffer(0x0E00 + at[i], d);
+    }
     EEPROM_ReadBuffer(0x0E90, d, 8);
     memcpy(d + 1, standardKeys, 4);
     d[0] = (d[0] & 1) | ACTION_OPT_CHANNELS << 1;
@@ -167,7 +182,8 @@ void SETTINGS_InitEEPROM(void)
     }
 
     // 0E40..0E67
-    EEPROM_ReadBuffer(0x0E40, gFM_Channels, sizeof(gFM_Channels));
+    EEPROM_ReadBuffer(0x0E40, gFM_Channels, 40);         // 1 to 20
+    EEPROM_ReadBuffer(FM_MORE, gFM_Channels + 20, 40);  // 21 to 40
     FM_ConfigureChannelState();
 
     // 0E90..0E97
@@ -453,8 +469,8 @@ void SETTINGS_SaveFM(void)
         //fmCfg.space    = gEeprom.FM_Space;
         EEPROM_WriteBuffer(0x0E88, fmCfg.__raw);
 
-        for (unsigned i = 0; i < 5; i++)
-            EEPROM_WriteBuffer(0x0E40 + (i * 8), &gFM_Channels[i * 4]);
+        for (unsigned i = 0; i < 10; i++)
+            EEPROM_WriteBuffer((i < 5 ? 0x0E40 : FM_MORE - 40) + (i * 8), &gFM_Channels[i * 4]);
     }
 
 void SETTINGS_SaveVfoIndices(void)

@@ -27,6 +27,7 @@
 #include "app/scanner.h"
 #include "audio.h"
 #include "driver/keyboard.h"
+#include "app/action.h"
 #include "dtmf.h"
 #include "external/printf/printf.h"
 #include "functions.h"
@@ -57,12 +58,7 @@ void GENERIC_Key_F(bool bKeyPressed, bool bKeyHeld)
             if ((gFmRadioMode || gScreenToDisplay != DISPLAY_MAIN) && gScreenToDisplay != DISPLAY_FM)
                 return;
 
-            gWasFKeyPressed = !gWasFKeyPressed; // toggle F function
-
-            if (gWasFKeyPressed)
-                gKeyInputCountdown = key_input_timeout_500ms;
-
-            gUpdateStatus = true;
+            ACTION_Do(ACTION_OPT_VFO_MR);   // # is channels or VFO on all radios. What F did, holding a key does
         }
     }
     else { // short pressed

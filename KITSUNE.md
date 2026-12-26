@@ -8,7 +8,8 @@ Low is 37/64 of the factory's low value and medium 53/64 of its mid one. GMRS 8 
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
-switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp), and `K`, the last of 16 bytes.
+switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp), and `L`, the last of 16 bytes (`K` up to v2.2). Without
+it the first start sets the buttons and settings all KITSUNE and MIKA radios share (`settings.c`, `MigrateKeys`).
 Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 3 is low too), 4 busy lock, 5-6 unused,
 7 may transmit outside the plan. Attributes: bits 0-2 band, 3 scan list 3, 4-5 compander, 6 scan list 2, 7 scan list 1.
@@ -29,8 +30,8 @@ nothing to leave.
 **Zones** (`radio.c`, `RADIO_NextInZone`): the scan list that is chosen also limits Up, Down and the channel list. An empty one
 counts as all channels.
 
-**Scan** (`app/chFrScanner.c`): it ends where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, names at
-EEPROM 0x1D00, 20 x 10 letters.
+**Scan** (`app/chFrScanner.c`): it ends where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, 40 stations.
+1 to 20 are at EEPROM 0x0E40 with their names at 0x1D00, 21 to 40 at 0x1CD0 and 0x1C00, 10 letters each.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 

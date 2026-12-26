@@ -1,6 +1,9 @@
 # What the menu changes, and what is kept. menu.py, after build.sh and gcc -O2 -w -o emu emuk5.c -lm
 from keys import *
 bad=0
+# a radio that has the shared buttons and settings already, so that the first start changes nothing
+_run=run; STD=dict(x1be0=bytes([7,4,10,11,22,24,2,5,25,26,4,30,10,29,0,76]),x0e90=bytes([43,2,14,24,3,1,0,0]),x0f18=b'\5')
+def run(c,img=None): return _run(c,img or image(**STD))
 def t(name,got,want):
     global bad; ok=got==want; bad+=not ok; print('ok ' if ok else 'BAD',name,got if ok else (got,'want',want))
 def item(n,steps=0,k='up',pre=[]): return pre+['menu','run 200']+list('%02d'%n)+['run 200','menu','run 200']+[k]*steps+['menu','run 700','exit','run 700']
@@ -13,9 +16,9 @@ r=run(item(6,13)+['eepeek 0008 3']); t('RX tone 100.0',list(e(r)),[12,0,1])
 r=run(item(7,1,'dn')+['eepeek 0008 3']); t('TX tone: the last one, D754I',list(e(r)),[0,103,0x30])
 r=run(item(6,0,pre=[])[:-4]+['0','5','1','run 200','menu','run 700','exit','run 700','eepeek 0008 3']) if 0 else run(['menu','run 200','0','6','run 200','menu','run 200','0','5','1','run 200','menu','run 700','eepeek 0008 3']); t('RX tone by number 51: D023N',list(e(r)),[0,0,2])
 r=run(item(8,1)+['eepeek 000b 1']); t('shift +',e(r)[0],1)
-vfo=['exit','run 400','1','4','6','9','4','0','run 1200']
+vfo=['f','run 400','1','4','6','9','4','0','run 1200']
 r=run(vfo+['menu','run 200','1','1','run 200','menu','run 200','menu','run 200','menu','run 900','eepeek 00c0 16','eepeek 0e80 1']); a=struct.unpack('<II',e(r)[:8]); t('VFO 146.940 into the first free channel, with its shift',(a,e(r)[11]&15,e(r,1)[0]),((14694000,60000),2,12))
-for a,b in ((146520,14652000),(462562,46256250),(446006,44600625),(121500,12150000)): r=run(['exit','run 400']+list(str(a))+['run 1500','eepeek 0c80 224']); t('typed %d'%a,any(struct.unpack('<I',e(r)[i:i+4])[0]==b for i in range(0,224,32)),True)
+for a,b in ((146520,14652000),(462562,46256250),(446006,44600625),(121500,12150000)): r=run(['f','run 400']+list(str(a))+['run 1500','eepeek 0c80 224']); t('typed %d'%a,any(struct.unpack('<I',e(r)[i:i+4])[0]==b for i in range(0,224,32)),True)
 r=run(item(10,1)+vfo+['down ptt','run 900','release ptt','run 500','eepeek 1bee 1']); t('auto shift off',(re.findall(r'AIR on f=(\d+)',r),e(r)[0]),(['14694000'],1))
 r=run(item(14,5)+['eepeek 0d60 1']); t('zones of the channel: 1 and 3',e(r)[0]&0xf8,0x88)
 r=run(item(15,1)+['eepeek 0f18 8']); t('zone 1',e(r)[0],1)

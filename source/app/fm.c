@@ -40,6 +40,7 @@ uint16_t          gFM_RestoreCountdown_10ms;
 const char       *gFM_Note;		// shown until the next key
 
 static uint8_t    seekCount;
+static bool       done;		// this key has done its work
 
 bool FM_CheckValidChannel(uint8_t Channel)
 {
@@ -71,9 +72,15 @@ int FM_Stored(void)
     return -1;
 }
 
+// Names 1 to 20 are at 0x1D00, 21 to 40 at 0x1C00, where the DTMF contacts of other firmware were
+static uint16_t NameAt(uint8_t Channel)
+{
+    return Channel < 20 ? FM_NAMES + Channel * FM_NAMELEN : FM_NAMES2 + (Channel - 20) * FM_NAMELEN;
+}
+
 void FM_GetName(char *s, uint8_t Channel)
 {
-    EEPROM_ReadBuffer(FM_NAMES + Channel * FM_NAMELEN, s, FM_NAMELEN);
+    EEPROM_ReadBuffer(NameAt(Channel), s, FM_NAMELEN);
     if (s[0] <= ' ' || s[0] > '~')
         sprintf(s, "Station %u", Channel + 1u);
     s[FM_NAMELEN] = 0;
@@ -85,7 +92,7 @@ void FM_GetName(char *s, uint8_t Channel)
 static void ClearName(uint8_t Channel)
 {
     uint8_t        b[24];		// the memory takes blocks of 8
-    const uint16_t a = FM_NAMES + Channel * FM_NAMELEN, from = a & ~7u;
+    const uint16_t a = NameAt(Channel), from = a & ~7u;
     EEPROM_ReadBuffer(from, b, sizeof(b));
     memset(b + (a - from), 0xFF, FM_NAMELEN);
     for (unsigned i = 0; i < sizeof(b); i += 8)
@@ -338,7 +345,6 @@ static void UpDown(int8_t Step)
 
 void FM_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
-    static bool done;	// this key has done its work
     const int8_t Step = Key == KEY_DOWN ? -1 : 1;
 
     if (Key == KEY_PTT) {
@@ -362,6 +368,8 @@ void FM_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         done = true;
         if (Key == KEY_F)
             GENERIC_Key_F(bKeyPressed, bKeyHeld);	// locks the keys
+        else if (Key == KEY_0)
+            ACTION_FM();	// the key that opened it
         else if ((Key == KEY_UP || Key == KEY_DOWN) && !gInputBoxIndex)
             Seek(Step);
         return;
@@ -394,6 +402,7 @@ void FM_Start(void)
     gFM_RestoreCountdown_10ms = 0;
 
     gFM_Note = NULL;
+    done     = true;	// the key that opened it is still down
     BK1080_Init(gEeprom.FM_FrequencyPlaying, 0);
 
     AUDIO_AudioPathOn();

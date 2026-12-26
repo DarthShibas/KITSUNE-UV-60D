@@ -28,8 +28,10 @@ enum {
 
 #define FM_LOW      875
 #define FM_HIGH     1080
-#define FM_STATIONS 20
+#define FM_STATIONS 40
 #define FM_NAMES    0x1D00	// in the EEPROM
+#define FM_NAMES2   0x1C00	// 21 to 40
+#define FM_MORE     0x1CD0	// their frequencies
 #define FM_NAMELEN  10
 
 extern uint16_t          gFM_Channels[FM_STATIONS];
