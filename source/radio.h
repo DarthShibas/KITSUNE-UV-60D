@@ -137,7 +137,6 @@ void     RADIO_KeepAutoShift(VFO_Info_t *pInfo);
 uint8_t  RADIO_NextInZone(uint8_t Channel, int8_t Direction);
 #define ZONE(x) ((x) == 0 ? 5 : (x) == 5 ? 0 : (x))    // as shown (0: all channels) and as stored (5), both ways
 void     RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t Frequency);
-uint8_t  RADIO_PowerCode(uint8_t power);
 bool     RADIO_TxAllowed(const VFO_Info_t *vfo);
 void     RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure);
 void     RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo);

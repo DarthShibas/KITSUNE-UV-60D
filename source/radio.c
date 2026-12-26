@@ -145,7 +145,7 @@ void RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t
     pInfo->CHANNEL_SAVE             = ChannelSave;
     pInfo->FrequencyReverse         = false;
     pInfo->TX_LOCK                  = true;
-    pInfo->OUTPUT_POWER             = OUTPUT_POWER_LOW5;
+    pInfo->OUTPUT_POWER             = OUTPUT_POWER_LOW;
     pInfo->freq_config_RX.Frequency = Frequency;
     pInfo->freq_config_TX.Frequency = Frequency;
     pInfo->pRX                      = &pInfo->freq_config_RX;
@@ -159,11 +159,8 @@ void RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t
     RADIO_ConfigureSquelchAndOutputPower(pInfo);
 }
 
-// Bits 2-3 are LOW, MID, HIGH as in the factory firmware (3: USER), bits 5-6 the finer low steps
-static const uint8_t powerCode[8] = {
-    [OUTPUT_POWER_USER] = 0x0C, [OUTPUT_POWER_LOW1] = 0x60, [OUTPUT_POWER_LOW2] = 0x2C, [OUTPUT_POWER_LOW3] = 0x40,
-    [OUTPUT_POWER_LOW4] = 0x20, [OUTPUT_POWER_LOW5] = 0x00, [OUTPUT_POWER_MID]  = 0x04, [OUTPUT_POWER_HIGH] = 0x08 };
-uint8_t RADIO_PowerCode(uint8_t power) { return powerCode[power & 7]; }
+// GMRS 8 to 14: at most half a watt, and narrow (FCC 95.1767)
+static bool HalfWatt(uint32_t f) { return f > 46755000 && f < 46772500 && f % 2500 == 1250; }
 
 // Only the US amateur bands and the 30 GMRS channels transmit. Everything else needs
 // "TX lock" off in that channel or side. Never in the air band and on the weather stations.
@@ -344,7 +341,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         {
             pVfo->FrequencyReverse  = false;
             pVfo->CHANNEL_BANDWIDTH = BK4819_FILTER_BW_WIDE;
-            pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW5;
+            pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW;
             pVfo->BUSY_CHANNEL_LOCK = false;
             pVfo->TX_LOCK = true;
         }
@@ -353,10 +350,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             const uint8_t d4 = data[4];
             pVfo->FrequencyReverse  = !!((d4 >> 0) & 1u);
             pVfo->CHANNEL_BANDWIDTH = !!((d4 >> 1) & 1u);
-            pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW5;
-            for (uint8_t i = 0; i < 8; i++)
-                if (powerCode[i] == (d4 & 0x6C))
-                    pVfo->OUTPUT_POWER = i;
+            pVfo->OUTPUT_POWER      = ((d4 >> 2) & 3u) % 3u;    // low, mid, high as in the factory's firmware; "user" and the finer low ones are low
             pVfo->BUSY_CHANNEL_LOCK = !!((d4 >> 4) & 1u);
             pVfo->TX_LOCK           = !(d4 >> 7);
         }
@@ -511,93 +505,16 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     // 1F30 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff 470 MHz
 
     uint8_t Txp[3];
-    uint8_t Op = 0; // Low eeprom calibration data 
-    uint8_t currentPower = pInfo->OUTPUT_POWER;
 
-    if(currentPower == OUTPUT_POWER_USER)
-    {
-        if(gSetting_set_pwr == 5)
-        {
-            Op = 1; // Mid eeprom calibration data
-        }
-        else if(gSetting_set_pwr == 6)
-        {
-            Op = 2; // High eeprom calibration data
-        }
-        currentPower = gSetting_set_pwr;
-    }
-    else
-    {
-        if (currentPower == OUTPUT_POWER_MID)
-        {
-            Op = 1; // Mid eeprom calibration data
-        }
-        else if(currentPower == OUTPUT_POWER_HIGH)
-        {
-            Op = 2; // High eeprom calibration data
-        }
-        currentPower--;
-    }
+    // The same three on every MIKA and KITSUNE radio: low 1 W, medium about half of high, high what the factory
+    // calibrated, about 5 W. How much of the factory's low, mid and high value that is, in 64ths
+    static const uint8_t part[3] = { 37, 53, 64 };
+    const bool half = HalfWatt(pInfo->pTX->Frequency);
+    const uint8_t Op = half ? OUTPUT_POWER_LOW : pInfo->OUTPUT_POWER;
 
     EEPROM_ReadBuffer(0x1ED0 + (Band * 16) + (Op * 3), Txp, 3);
-
-    // make low and mid even lower
-    // and use calibration values 
-    // be aware with toxic fucking closed firmwares
-
-    /*
-    uint8_t shift[] = {0, 0, 0, 0, 0};
-
-    if(Band == 5) // UHF
-    {
-        shift[0] = 0;
-        shift[1] = 0;
-        shift[2] = 0;
-        shift[3] = 0;
-        shift[4] = 0;
-    }
-    */
-
-    /*
-    for(uint8_t p = 0; p < 3; p++)
-    {
-        switch (currentPower)
-        {
-            case 0:
-                Txp[p] = (Txp[p] * 4) / 25; //+ shift[pInfo->OUTPUT_POWER]; 
-                break;
-            case 1:
-                Txp[p] = (Txp[p] * 4) / 19; // + shift[pInfo->OUTPUT_POWER];
-                break;
-            case 2:
-                Txp[p] = (Txp[p] * 4) / 13; // + shift[pInfo->OUTPUT_POWER];
-                break;
-            case 3:
-                Txp[p] = (Txp[p] * 4) / 10; // + shift[pInfo->OUTPUT_POWER];
-                break;
-            case 4:
-                Txp[p] = (Txp[p] * 4) / 7; // + shift[pInfo->OUTPUT_POWER];
-                break;
-            case 5:
-                Txp[p] = (Txp[p] * 3) / 4;
-                break;
-            case 6:
-                Txp[p] = Txp[p] + 30;
-                break;              
-        }
-    }
-    */
-
-    static const uint8_t dividers[6] = { 25, 19, 13, 10, 7, 4};
-
     for (uint8_t p = 0; p < 3; p++)
-    {
-        if (currentPower < 6)
-        {
-            Txp[p] = (Txp[p] * (currentPower == 5 ? 3 : 4)) / dividers[currentPower];
-        }
-        // high power: exactly what the factory calibrated
-    }
+        Txp[p] = Txp[p] * (half ? 26u : part[Op]) / 64u;
 
     pInfo->TXP_CalculatedSetting = FREQUENCY_CalculateOutputPower(
         Txp[0],
@@ -879,7 +796,7 @@ void RADIO_SetupRegisters(bool switchToForeground)
 
 void RADIO_SetTxParameters(void)
 {
-    BK4819_FilterBandwidth_t Bandwidth = gCurrentVfo->CHANNEL_BANDWIDTH;
+    BK4819_FilterBandwidth_t Bandwidth = HalfWatt(gCurrentVfo->pTX->Frequency) ? BK4819_FILTER_BW_NARROW : gCurrentVfo->CHANNEL_BANDWIDTH;
 
         if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
         {

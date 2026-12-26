@@ -520,7 +520,7 @@ void APP_RunSpectrum(void)
 		gTxVfo->STEP_SETTING = bands[bandNo].raster == 1 ? STEP_2_5kHz : bands[bandNo].raster || bands[bandNo].step == 500 ? STEP_5kHz :
 			bands[bandNo].step == 1250 ? STEP_12_5kHz : STEP_25kHz;
 		gTxVfo->CHANNEL_BANDWIDTH = (bands[bandNo].flags & WIDE) ? BANDWIDTH_WIDE : BANDWIDTH_NARROW;
-		gTxVfo->OUTPUT_POWER = OUTPUT_POWER_LOW5;
+		gTxVfo->OUTPUT_POWER = OUTPUT_POWER_LOW;
 		SETTINGS_SaveChannel(ch, v, gTxVfo, 1);
 		gEeprom.ScreenChannel[v] = gEeprom.FreqChannel[v] = ch;
 		SETTINGS_SaveVfoIndices();

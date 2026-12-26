@@ -315,12 +315,6 @@ const uint8_t BITMAP_NotReady[7] =
 };
 */
 
-const uint8_t BITMAP_PowerUser[3] =
-{   // 'arrow' symbol
-    0b00111110,
-    0b00011100,
-    0b00001000,
-};
 
 const uint8_t BITMAP_NOAA[12] =
 {	// "WX"

@@ -89,7 +89,6 @@ static const char menuNames[] =
     "Mic level bar\0"
     "Time limit alert\0"
     "End of TX alert\0"
-    "User power\0"
     "PTT\0"
     "DTMF heard\0"
     "Switches off\0"
@@ -121,7 +120,6 @@ static const char menuNames[] =
     "";
 
 static const char offOn[] = "Off\0On", alerts[] = "Off\000Sound\000Screen\000Both", sizes[] = "Small\000Large";
-static const uint8_t v_TXP[] = { 5, 6, 7, 0 };
 static const uint8_t v_S_LIST[] = { 5, 1, 2, 3, 4, 0 };
 static const uint8_t v_SC_REV[] = { 8, 81, 0 };
 static const uint8_t v_TOT[] = { 5, 11, 23, 35, 47, 59 };
@@ -135,7 +133,7 @@ static const uint8_t v_SET_OFF[] = { 0, 30, 60, 120 };
 #define VAR(x) ((uint8_t *)&(x) + 0 * sizeof(char[sizeof(x) == 1 ? 1 : -1]))
 static const MenuChoice_t choices[] = {
     { MENU_STEP, STEP_N_ELEM, NULL, NULL, NULL },
-    { MENU_TXP, 4, "Low\n1 W\000Mid\n2 W\000High\n5 W\000User", v_TXP, NULL },
+    { MENU_TXP, 3, "Low\000Medium\000High", NULL, NULL },
     { MENU_W_N, 2, "Wide\000Narrow", NULL, NULL },
     { MENU_AM, 3, "FM\000AM\000USB", NULL, NULL },
     { MENU_SFT_D, 3, "None\000+\000-", NULL, NULL },
@@ -174,7 +172,6 @@ static const MenuChoice_t choices[] = {
     { MENU_MIC_BAR, 2, offOn, NULL, VAR(gSetting_mic_bar) },
     { MENU_SET_TOT, 4, alerts, NULL, VAR(gSetting_set_tot) },
     { MENU_SET_EOT, 4, alerts, NULL, VAR(gSetting_set_eot) },
-    { MENU_SET_PWR, 7, "Under\n20 mW\000125 mW\000250 mW\000500 mW\0001 W\0002 W\0005 W", NULL, VAR(gSetting_set_pwr) },
     { MENU_SET_PTT, 2, "Hold\nto talk\000Press once", NULL, VAR(gSetting_set_ptt) },
     { MENU_D_ST, 2, offOn, NULL, VAR(gEeprom.DTMF_SIDE_TONE) },
     { MENU_SET_OFF, 4, "Never\00030 min\0001 hour\0002 hours", v_SET_OFF, VAR(gSetting_set_off) },

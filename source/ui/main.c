@@ -768,27 +768,7 @@ void UI_DisplayMain(void)
 
             if (mode == VFO_MODE_TX)
             {   // TX power level
-                /*
-                switch (gRxVfo->OUTPUT_POWER)
-                {
-                    case OUTPUT_POWER_LOW1:     Level = 2; break;
-                    case OUTPUT_POWER_LOW2:     Level = 2; break;
-                    case OUTPUT_POWER_LOW3:     Level = 2; break;
-                    case OUTPUT_POWER_LOW4:     Level = 2; break;
-                    case OUTPUT_POWER_LOW5:     Level = 2; break;
-                    case OUTPUT_POWER_MID:      Level = 4; break;
-                    case OUTPUT_POWER_HIGH:     Level = 6; break;
-                }
-
-                if (gRxVfo->OUTPUT_POWER == OUTPUT_POWER_MID) {
-                    Level = 4;
-                } else if (gRxVfo->OUTPUT_POWER == OUTPUT_POWER_HIGH) {
-                    Level = 6;
-                } else {
-                    Level = 2;
-                }
-                */
-                Level = gRxVfo->OUTPUT_POWER - 1;
+                Level = 2 + 2 * gRxVfo->OUTPUT_POWER;
             }
             else
             if (mode == VFO_MODE_RX)
@@ -890,42 +870,19 @@ void UI_DisplayMain(void)
 
         if (state == VFO_STATE_NORMAL || state == VFO_STATE_ALARM)
         {   // show the TX power
-            uint8_t currentPower = vfoInfo->OUTPUT_POWER % 8;
-            uint8_t arrowPos = 19;
-            bool userPower = false;
-
-            if(currentPower == OUTPUT_POWER_USER)
-            {
-                currentPower = gSetting_set_pwr;
-                userPower = true;
-            }
-            else
-            {
-                currentPower--;
-                userPower = false;
-            }
+            const uint8_t currentPower = vfoInfo->OUTPUT_POWER % 3;
 
             if (gSetting_set_gui)
             {
-                const char pwr_short[][3] = {"L1", "L2", "L3", "L4", "L", "M", "H"};
-                //sprintf(String, "%s", pwr_short[currentPower]);
-                //UI_PrintStringSmallNormal(String, LCD_WIDTH + 42, 0, line + 1);
+                const char pwr_short[][2] = {"L", "M", "H"};
                 UI_PrintStringSmallNormal(pwr_short[currentPower], LCD_WIDTH + 42, 0, line + 1);
-
-                arrowPos = 38;
             }
             else
             {
-                const char pwr_long[][5] = {"LOW1", "LOW2", "LOW3", "LOW4", "LOW", "MID", "HIGH"};
-                //sprintf(String, "%s", pwr_long[currentPower]);
-                //GUI_DisplaySmallest(String, 24, line == 0 ? 17 : 49, false, true);
+                const char pwr_long[][5] = {"LOW", "MED", "HIGH"};
                 GUI_DisplaySmallest(pwr_long[currentPower], 24, line == 0 ? 17 : 49, false, true);
             }
 
-            if(userPower == true)
-            {
-                memcpy(p_line0 + 256 + arrowPos, BITMAP_PowerUser, sizeof(BITMAP_PowerUser));
-            }
         }
 
         if (vfoInfo->freq_config_RX.Frequency != vfoInfo->freq_config_TX.Frequency)

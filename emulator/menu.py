@@ -30,7 +30,7 @@ r=run(item(28,1)+['sig 14600000 200','run 1500','bk 1','sig','run 500','sig 1460
 r=run(item(30,3)+['menu','run 25000','key 9','run 1500','eepeek 1bee 1','shot '+W+'/n1']); t('menu stays open',e(r)[0],6)
 r=run(item(31,1)+['eepeek 0e7b 1']); t('battery saver on',e(r)[0],4)
 r=run(more(35,1)+['eepeek 000c 1']); t('TX lock off',e(r)[0]&0x80,0x80)
-r=run(more(60,1)+['eepeek 1be0 1']); t('another function for holding 0',e(r)[0]!=7,True)
+r=run(more(59,1)+['eepeek 1be0 1']); t('another function for holding 0',e(r)[0]!=7,True)
 r=run(['menu','run 200','1','3','run 200','menu','run 200','menu','run 200','menu','run 900','eepeek 0d60 1']); t('channel 1 deleted',e(r)[0]&7,7)
 r=run(['3 900' and H('8'),'run 400']+item(3,1)+['eepeek 000c 1']); t('reverse is not kept',e(r)[0]&1,0)
 r=run(['copy 14600000','sig 14600000 200','tone 1000','menu','run 200','0','6','run 200','menu','run 300','*','run 3000','shot '+W+'/tone']); 

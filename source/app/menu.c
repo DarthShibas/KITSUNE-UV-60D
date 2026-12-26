@@ -260,10 +260,6 @@ void MENU_AcceptSetting(void)
             gSetting_set_ptt_session = v; // Special for action
             break;
 
-        case MENU_SET_PWR:
-            gRequestSaveChannel = 1;
-            break;
-
         case MENU_SET_NFM:
             RADIO_SetTxParameters();
             RADIO_SetupRegisters(true);

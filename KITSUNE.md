@@ -4,12 +4,13 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 
 **Transmitting** (`radio.c`, `frequencies.c`): one function decides, `RADIO_TxAllowed`. The default plan is the US amateur bands
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
+Low is 37/64 of the factory's low value and medium 53/64 of its mid one. GMRS 8 to 14 get 26/64 of low, and narrow.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
 switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp), and `K`, the last of 16 bytes.
 Side keys and holding M are at 0x0E90 as before.
-Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, middle, high, user), 4 busy lock, 5-6 finer low power,
+Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 3 is low too), 4 busy lock, 5-6 unused,
 7 may transmit outside the plan. Attributes: bits 0-2 band, 3 scan list 3, 4-5 compander, 6 scan list 2, 7 scan list 1.
 
 **First start** (`settings.c`, `Migrate`): time-out, light, scan resume and start picture count in other units in egzumer's firmware

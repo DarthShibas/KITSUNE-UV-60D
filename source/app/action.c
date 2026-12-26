@@ -172,10 +172,7 @@ void ACTION_Do(uint8_t function)
 
 void ACTION_Power(void)
 {
-    uint8_t p = gTxVfo->OUTPUT_POWER + 1;       // low, mid, high
-    if (p < OUTPUT_POWER_LOW5 || p > OUTPUT_POWER_HIGH)
-        p = OUTPUT_POWER_LOW5;
-    gTxVfo->OUTPUT_POWER = p;
+    gTxVfo->OUTPUT_POWER = (gTxVfo->OUTPUT_POWER + 1) % 3;     // low, medium, high
 
     gRequestSaveChannel = 1;
 
