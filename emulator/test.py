@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Runs kitsune.bin in the emulator and checks when it transmits. Build first: ../build.sh, gcc -O2 -w -o emu emuk5.c
+# Runs kitsune.bin in the emulator and checks when it transmits. Build first: ../build.sh, gcc -O2 -w -o emu emuk5.c -lm
 import subprocess,re,os,struct
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def image(chans,plan=0):

@@ -51,12 +51,14 @@ static const Band bands[] = {
 #define PICH 40		// lines of the picture, 5 pages from page 1
 
 static uint8_t lvl[128];	// 0.5 dB, one per column
+static uint8_t red[128];	// how strong a signal has to be there: kept still during a sweep
 static uint16_t spt[128];	// strongest step of the column
-static uint8_t bandNo = 4, mode, specN, lvLo, lvHi, margin = 28, closeAt;
+static uint8_t bandNo = 4, mode, specN, lvLo, lvHi, margin = 24, closeAt, dwell, passNo, passes;
 static int specAt;
 static uint16_t specPts;
 static uint32_t specF;
-static bool on, held, listen, restart, taken;
+static int8_t wish;	// Up or Down pressed before there was a picture
+static bool on, held, listen, restart, taken, falls;
 static KEY_Code_t keyNow, keyWas;
 static uint8_t keyCount;
 
@@ -73,17 +75,78 @@ static uint8_t level(void)
 	return v < 40 ? 0 : v > 295 ? 255 : v - 40;
 }
 
-static uint8_t measure(uint32_t f, uint32_t ms)
+static void tuneTo(uint32_t f)
 {
 	BK4819_SetFrequency(f);
 	BK4819_WriteRegister(BK4819_REG_30, 0);
 	BK4819_WriteRegister(BK4819_REG_30, 0xBFF1);
-	SYSTEM_DelayMs(ms);
-	return level();
+}
+
+static uint8_t average(void)
+{
+	const uint32_t v = level();
+	SYSTEM_DelayMs(1);
+	return (v + level() + 1) / 2;
+}
+
+// the meter needs some milliseconds after every step before it shows the new frequency: see settle()
+static uint8_t measure(uint32_t f)
+{
+	tuneTo(f);
+	SYSTEM_DelayMs(dwell);
+	return average();
+}
+
+static uint8_t look(int c, uint32_t f)	// for the sweep: what is below the line already needs no more time
+{
+	if (!falls || specPts < 60 || !red[c])
+		return measure(f);
+	tuneTo(f);
+	SYSTEM_DelayMs(2);
+	for (int i = 3, low = 0; i <= dwell; i++) {
+		SYSTEM_DelayMs(1);
+		const uint8_t v = level();
+		low = v < red[c] ? low + 1 : 0;
+		if (low == 2)
+			return lvl[c] < red[c] ? lvl[c] : v;
+	}
+	return average();
+}
+
+static void settle(void)	// how long the meter needs on this band: watch it come to rest in three places
+{
+	const Band *b = &bands[bandNo];
+	uint8_t t[3], v[32];
+	falls = true;
+	lvLo = 175;
+	for (int k = 0; k < 3; k++) {
+		int sum = 0, i;
+		tuneTo(b->from + (b->to - b->from) / 4 * (k + 1));
+		for (i = 0; i < 32; i++) {
+			SYSTEM_DelayMs(1);
+			v[i] = level();
+			if (i >= 20)
+				sum += v[i];
+		}
+		sum /= 12;
+		if (sum - 8 < lvLo)
+			lvLo = sum > 8 ? sum - 8 : 0;
+		for (i = 17; i >= 0; i--) {	// four at a time: noise is not a change
+			const int d = (v[i] + v[i + 1] + v[i + 2] + v[i + 3]) / 4 - sum;
+			if (d > 6 || d < -6)
+				break;
+		}
+		t[k] = i + 3;
+		if ((v[1] + v[2] + v[3] + v[4]) / 4 + 6 < sum)
+			falls = false;
+	}
+	const uint8_t hi = t[0] > t[1] ? t[0] : t[1], lo = t[0] < t[1] ? t[0] : t[1], m = t[2] > hi ? hi : t[2] < lo ? lo : t[2];
+	lvHi = lvLo + 80;	// until the first sweep is done
+	dwell = m < 4 ? 4 : m > 16 ? 16 : m;
 }
 
 // around a column: the average of what is below the average there
-static uint8_t limitAt(int c)
+static uint8_t noise(int c)
 {
 	const int a = c > 20 ? c - 20 : 0, b = c + 20 < specN ? c + 20 : specN - 1;
 	uint32_t avg = 255;
@@ -94,8 +157,19 @@ static uint8_t limitAt(int c)
 		if (k)
 			avg = (sum + k - 1) / k;
 	}
-	avg += margin;
-	return avg > 250 ? 250 : avg;
+	return avg;
+}
+
+static void redLine(bool all)
+{
+	for (int c = 0; c < specN; c++) {
+		int v = noise(c) + margin;
+		if (v > 250)
+			v = 250;
+		const int d = v - red[c];
+		if (all || d > 4 || d < -4)
+			red[c] = v;
+	}
 }
 
 static int height(uint8_t v) { return v <= lvLo ? 0 : v >= lvHi ? PICH : (v - lvLo) * PICH / (lvHi - lvLo); }
@@ -103,7 +177,7 @@ static int height(uint8_t v) { return v <= lvLo ? 0 : v >= lvHi ? PICH : (v - lv
 static void picture(void)
 {
 	for (int x = 0; x < 128; x++) {
-		const int c = x * specN / 128, l = PICH - 1 - height(limitAt(c));	// how strong a signal has to be
+		const int c = x * specN / 128, l = PICH - 1 - height(red[c]);	// how strong a signal has to be
 		int top = PICH - height(lvl[c]);
 		for (int p = 1; p < 6; p++, top -= 8) {
 			uint8_t m = top <= 0 ? 0xFF : top > 7 ? 0 : 0xFF << top;
@@ -143,6 +217,7 @@ static void tune(void)	// ready to measure, silent
 	if (bands[bandNo].flags & FMR)
 		BK1080_Init0();
 	RADIO_SetModulation(MODULATION_FM);
+	RADIO_SetupAGC(false, true);	// holds the gain: the levels stay comparable
 	BK4819_SetAF(BK4819_AF_MUTE);
 	BK4819_PickRXFilterPathBasedOnFrequency(specF);
 	BK4819_SetFilterBandwidth((bands[bandNo].flags & WIDE) ? BK4819_FILTER_BW_WIDE : BK4819_FILTER_BW_NARROW, true);
@@ -159,11 +234,11 @@ static void start(void)
 	specN = specPts < 128 ? specPts : 128;
 	for (int i = 0; i < specN; i++) {
 		spt[i] = (uint32_t)i * specPts / specN;
-		lvl[i] = 0;
+		lvl[i] = red[i] = 0;
 	}
 	lvLo = 40;
 	lvHi = 130;
-	specAt = 0;
+	specAt = passNo = wish = 0;
 	specF = b->from;
 	tune();
 	UI_DisplayClear();
@@ -175,6 +250,13 @@ static void start(void)
 	state("");
 	numbers();
 	ST7565_BlitFullScreen();
+	settle();
+	passes = specPts > 128 ? 1 + (uint32_t)specPts * ((falls ? 5 : dwell) + 1) / 3000 : 1;	// wide bands: a part of the steps in each sweep
+}
+
+static KEY_Code_t poll(void)
+{
+	return GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) ? KEYBOARD_Poll() : KEY_PTT;
 }
 
 static void nextSignal(int way);
@@ -186,19 +268,14 @@ static void onKey(void)
 	case KEY_DOWN: nextSignal(-1); return;
 	case KEY_2:    bandNo = (bandNo + 1) % NBAND; restart = true; return;
 	case KEY_5:    bandNo = (bandNo + NBAND - 1) % NBAND; restart = true; return;
-	case KEY_6:    if (margin < 80) margin += 4; picture(); return;
-	case KEY_9:    if (margin > 12) margin -= 4; picture(); return;
+	case KEY_6:    if (margin < 80) margin += 4; redLine(true); picture(); return;
+	case KEY_9:    if (margin > 12) margin -= 4; redLine(true); picture(); return;
 	case KEY_3:    mode = mode == MODULATION_AM ? MODULATION_FM : MODULATION_AM; listen = held; numbers(); return;
 	case KEY_7:    held = false; state(""); return;
 	case KEY_MENU: taken = true; [[fallthrough]];
 	case KEY_EXIT: case KEY_PTT: on = false; return;
 	default:       return;
 	}
-}
-
-static KEY_Code_t poll(void)
-{
-	return GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) ? KEYBOARD_Poll() : KEY_PTT;
 }
 
 static bool stop(void)	// looks at the keys. true: stop what you are doing
@@ -217,12 +294,12 @@ static bool stop(void)	// looks at the keys. true: stop what you are doing
 
 static bool isSignal(int c)	// not just a peak of the noise: it has to stay
 {
-	const uint8_t lim = limitAt(c);
+	const uint8_t lim = red[c];
 	const uint32_t f = freqOf(spt[c]);
 	uint32_t sum = 0;
 	int i;
 	for (i = 0; i < 8; i++) {
-		const uint8_t v = measure(f, 5);
+		const uint8_t v = measure(f);
 		sum += v;
 		if (v + 12 < lim)
 			break;
@@ -238,11 +315,23 @@ static bool isSignal(int c)	// not just a peak of the noise: it has to stay
 static void nextSignal(int way)
 {
 	int c = specAt;
+	if (passNo <= (specPts > 128 ? passes : 0)) {
+		wish = way;
+		state("SEARCH");
+		return;
+	}
 	tune();
 	state("SEARCH");
+	const KEY_Code_t k = keyNow;
 	for (int n = 0; n < specN; n++) {
+		const KEY_Code_t now = poll();
+		if (now != KEY_INVALID && now != k) {	// another key: stop looking
+			state("");
+			listen = held;
+			return;
+		}
 		c = (c + specN + way) % specN;
-		if (lvl[c] >= limitAt(c) && (!c || lvl[c] >= lvl[c - 1]) && (c == specN - 1 || lvl[c] > lvl[c + 1]) && isSignal(c)) {
+		if (lvl[c] >= red[c] && (!c || lvl[c] >= lvl[c - 1]) && (c == specN - 1 || lvl[c] > lvl[c + 1]) && isSignal(c)) {
 			specAt = c;
 			specF = freqOf(spt[c]);
 			held = listen = true;
@@ -262,7 +351,7 @@ static void center(void)	// the steps can lie beside a signal: find its middle
 	if (!r)
 		return;
 	for (int i = -4; i <= 4; i++) {
-		const int32_t o = i * (b->step / 5), v = measure(specF + o, 5) - closeAt;
+		const int32_t o = i * (b->step / 5), v = measure(specF + o) - closeAt;
 		if (v > 0) { w += v; sum += o * v; }
 	}
 	specF = (uint32_t)((int32_t)specF + sum / w + r / 2) / r * r;
@@ -274,7 +363,7 @@ static void listenTo(void)
 	uint8_t n = 0;
 	center();
 	listen = false;
-	measure(specF, 10);
+	measure(specF);
 	if (bands[bandNo].flags & FMR)
 		BK1080_Init(specF / 10000, 0);
 	else
@@ -307,45 +396,72 @@ static bool again(void)	// true: the band is to be started afresh, or left
 	return !on || restart;
 }
 
+static bool step(void)	// keys, and a held signal. true: leave the sweep
+{
+	static uint8_t n;
+	if (!stop() && held && !(++n & 63) && measure(specF) >= closeAt + 6 && measure(specF) >= closeAt + 6)
+		listen = true;	// there it is again
+	return again();
+}
+
 static void sweep(void)
 {
-	int c = 0, best = 0, top = 0;
-	uint8_t peak = 0;
+	int top = 0;
 	if (restart)
 		start();
-	for (int i = 0; i <= specPts; i++) {
-		const int now = i == specPts ? -1 : (int)((uint32_t)i * specN / specPts);
-		if (now != c) {
-			lvl[c] = peak;
-			if (!held || c != specAt)
-				spt[c] = best;
-			if (!(c & 15))
-				picture();
-			c = now;
-			peak = 0;
-			best = i;
-			if (c < 0)
-				break;
-		}
-		const uint8_t v = measure(freqOf(i), 3);
-		if (v > peak) { peak = v; best = i; }
-		if (!stop() && held && (i & 63) == 63 && measure(specF, 5) >= closeAt + 6 && measure(specF, 5) >= closeAt + 6)
-			listen = true;	// there it is again
-		if (again())
+	const bool first = !passNo;
+	for (int c = 0; c < specN; c++) {
+		const int from = (uint32_t)c * specPts / specN, to = (uint32_t)(c + 1) * specPts / specN;
+		int best = spt[c];
+		if (best < from || best >= to)
+			best = from;
+		uint8_t peak = look(c, freqOf(best));	// the strongest one so far, in every sweep
+		if (step())
 			return;
+		for (int i = from + passNo % passes; i < to && (specPts <= 128 || !first); i += passes) {
+			if (i == best)
+				continue;
+			const uint8_t v = look(c, freqOf(i));
+			if (v > peak + 2) { peak = v; best = i; }
+			if (step())
+				return;
+		}
+		const int d = peak - lvl[c];
+		lvl[c] = first ? peak : d > 10 || d < -20 ? lvl[c] + d * 3 / 4 : lvl[c] + d / 3;	// a signal shows at once, the noise stays calm
+		if (!held || c != specAt)
+			spt[c] = best;
+		if (!(c & 15))
+			picture();
 	}
+	if (++passNo == 240)
+		passNo = 120;
 	for (int i = 0; i < specN; i++)
 		if (lvl[i] > lvl[top])
 			top = i;
-	const int lo = limitAt(specN / 2) - margin, hi = lvl[top] + 8;
-	lvLo = lo > 8 ? lo - 8 : 0;
-	lvHi = hi < lvLo + 80 ? lvLo + 80 > 255 ? 255 : lvLo + 80 : hi > 255 ? 255 : hi;
-	if (!held) {
+	redLine(first);
+	int lo = noise(specN / 2) - 8, hi = lvl[top] + 8;	// the scale moves only when it has to
+	if (lo < 0)
+		lo = 0;
+	if (hi < lo + 80)
+		hi = lo + 80;
+	if (hi > 255)
+		hi = 255;
+	if (first || lo > lvLo + 8 || lo < lvLo - 8)
+		lvLo = lo;
+	if (first || hi > lvHi || hi < lvHi - 16 || lvHi < lvLo + 60)
+		lvHi = hi;
+	if (!held && (first || lvl[top] > lvl[specAt] + 6))
 		specAt = top;
-		specF = freqOf(spt[top]);
-	}
+	if (!held)
+		specF = freqOf(spt[specAt]);
 	numbers();
 	picture();
+	if (wish && passNo > (specPts > 128 ? passes : 0)) {
+		const int w = wish;
+		wish = 0;
+		nextSignal(w);
+		again();
+	}
 }
 
 static void released(void)	// the key that ended it must not do anything else

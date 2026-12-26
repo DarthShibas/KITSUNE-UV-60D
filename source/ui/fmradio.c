@@ -31,71 +31,51 @@
 
 void UI_DisplayFM(void)
 {
-    char String[16] = {0};
-    char *pPrintStr = String;
+    char s[20];
+    const int i = FM_Stored();
+
     UI_DisplayClear();
-
-    UI_PrintString("FM", 2, 0, 0, 8);
-
-    sprintf(String, "%d%s-%dM", 
-        BK1080_GetFreqLoLimit(gEeprom.FM_Band)/10,
-        gEeprom.FM_Band == 0 ? ".5" : "",
-        BK1080_GetFreqHiLimit(gEeprom.FM_Band)/10
-        );
-    
-    UI_PrintStringSmallNormal(String, 1, 0, 6);
-
-    //uint8_t spacings[] = {20,10,5};
-    //sprintf(String, "%d0k", spacings[gEeprom.FM_Space % 3]);
-    //UI_PrintStringSmallNormal(String, 127 - 4*7, 0, 6);
-
-    if (gAskToSave) {
-        pPrintStr = "SAVE?";
-    } else if (gAskToDelete) {
-        pPrintStr = "DEL?";
-    } else if (gFM_ScanState == FM_SCAN_OFF) {
-        if (gEeprom.FM_IsMrMode) {
-            sprintf(String, "MR(CH%02u)", gEeprom.FM_SelectedChannel + 1);
-            pPrintStr = String;
-        } else {
-            pPrintStr = "VFO";
-            for (unsigned int i = 0; i < 20; i++) {
-                if (gEeprom.FM_FrequencyPlaying == gFM_Channels[i]) {
-                    sprintf(String, "VFO(CH%02u)", i + 1);
-                    pPrintStr = String;
-                    break;
-                }
+    UI_PrintStringSmallBold("FM RADIO", 1, 0, 0);
+    if (gEeprom.FM_IsMrMode) {
+        int n = 0, all = 0;
+        for (int k = 0; k < FM_STATIONS; k++)
+            if (FM_CheckValidChannel(k)) {
+                all++;
+                n += k <= gEeprom.FM_SelectedChannel;
             }
-        }
-    } else if (gFM_AutoScan) {
-        sprintf(String, "A-SCAN(%u)", gFM_ChannelPosition + 1);
-        pPrintStr = String;
-    } else {
-        pPrintStr = "M-SCAN";
+        sprintf(s, "%2d/%d", n, all);
+        UI_PrintStringSmallNormal(s, 90, 0, 0);
     }
 
-    UI_PrintString(pPrintStr, 0, 127, 3, 10); // memory, vfo, scan
+    if (gInputBoxIndex) {
+        const char *a = INPUTBOX_GetAscii();
+        sprintf(s, "%.3s.%.1s", a, a + 3);
+    } else
+        sprintf(s, "%3d.%d", gEeprom.FM_FrequencyPlaying / 10, gEeprom.FM_FrequencyPlaying % 10);
+    UI_DisplayFrequency(s, 24, 1, gInputBoxIndex == 0);
 
-    memset(String, 0, sizeof(String));
-    if (gAskToSave || (gEeprom.FM_IsMrMode && gInputBoxIndex > 0)) {
-        UI_GenerateChannelString(String, gFM_ChannelPosition);
-    } else if (gAskToDelete) {
-        sprintf(String, "CH-%02u", gEeprom.FM_SelectedChannel + 1);
-    } else {
-        if (gInputBoxIndex == 0) {
-            sprintf(String, "%3d.%d", gEeprom.FM_FrequencyPlaying / 10, gEeprom.FM_FrequencyPlaying % 10);
-        } else {
-            const char * ascii = INPUTBOX_GetAscii();
-            sprintf(String, "%.3s.%.1s",ascii, ascii + 3);
-        }
+    s[0] = 0;
+    if (gFM_ScanState != FM_SCAN_OFF)
+        strcpy(s, "Seeking");
+    else if (gFM_Note)
+        strcpy(s, gFM_Note);
+    else if (i >= 0)
+        FM_GetName(s, i);
+    UI_PrintString(s, 0, 127, 3, 8);
 
-        UI_DisplayFrequency(String, 36, 1, gInputBoxIndex == 0);  // frequency
-        ST7565_BlitFullScreen();
-        return;
+    // how strong the station is
+    if (gFmRadioMode && gFM_ScanState == FM_SCAN_OFF) {
+        const int v = ((int)BK1080_REG_10_GET_RSSI(BK1080_ReadRegister(BK1080_REG_10)) - 6) / 4;
+        for (int k = 0; k < 8; k++)
+            for (int x = 0; x < 3; x++)
+                gFrameBuffer[2][96 + k * 4 + x] = k < v ? 0xFF << (7 - k) : 0x80;
     }
-
-    UI_PrintString(String, 0, 127, 1, 10);
-
+    for (int x = 0; x < 128; x++)
+        gFrameBuffer[5][x] |= x % 6 ? 0x04 : 0x07;		// the dial, 87.5 to 108
+    const int x = (gEeprom.FM_FrequencyPlaying - 875) * 125 / 205;
+    for (int k = 0; k < 3; k++)
+        gFrameBuffer[5][x + k] |= 0x3F;
+    GUI_DisplaySmallest(gEeprom.FM_IsMrMode ? "#:FREQ  *:SEEK  MENU:REMOVE" : i >= 0 ? "#:LIST  *:SEEK  MENU:REMOVE" : "#:LIST  *:SEEK  MENU:SAVE", 2, 50, false, true);
     ST7565_BlitFullScreen();
 }
 

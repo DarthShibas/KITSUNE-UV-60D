@@ -7,7 +7,6 @@
 //#include "debugging.h"
 
 int8_t            gScanStateDir;
-bool              gScanKeepResult;
 bool              gScanPauseMode;
 
 #ifdef ENABLE_SCAN_RANGES
@@ -24,15 +23,7 @@ typedef enum {
 } scan_next_chan_t;
 
 scan_next_chan_t    currentScanList;
-uint32_t            initialFrqOrChan;
 uint8_t             initialCROSS_BAND_RX_TX;
-
-#ifndef ENABLE_FEAT_F4HWN
-    uint32_t lastFoundFrqOrChan;
-#else
-    uint32_t lastFoundFrqOrChan;
-    uint32_t lastFoundFrqOrChanOld;
-#endif
 
 static void NextFreqChannel(void);
 static void NextMemChannel(void);
@@ -42,7 +33,6 @@ void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_directi
     if (storeBackupSettings) {
         initialCROSS_BAND_RX_TX = gEeprom.CROSS_BAND_RX_TX;
         gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
-        gScanKeepResult = false;
     }
     
     RADIO_SelectVfos();
@@ -53,24 +43,12 @@ void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_directi
 
     if (IS_MR_CHANNEL(gNextMrChannel))
     {   // channel mode
-        if (storeBackupSettings) {
-            initialFrqOrChan = gRxVfo->CHANNEL_SAVE;
-            lastFoundFrqOrChan = initialFrqOrChan;
-        }
         NextMemChannel();
     }
     else
     {   // frequency mode
-        if (storeBackupSettings) {
-            initialFrqOrChan = gRxVfo->freq_config_RX.Frequency;
-            lastFoundFrqOrChan = initialFrqOrChan;
-        }
         NextFreqChannel();
     }
-
-#ifdef ENABLE_FEAT_F4HWN
-    lastFoundFrqOrChanOld = lastFoundFrqOrChan;
-#endif
 
     gScanPauseDelayIn_10ms = scan_pause_delay_in_2_10ms;
     gScheduleScanListen    = false;
@@ -169,20 +147,6 @@ void CHFRSCANNER_Found(void)
             break;
     }
     */
-
-#ifdef ENABLE_FEAT_F4HWN
-    lastFoundFrqOrChanOld = lastFoundFrqOrChan;
-#endif
-
-    if (IS_MR_CHANNEL(gRxVfo->CHANNEL_SAVE)) { //memory scan
-        lastFoundFrqOrChan = gRxVfo->CHANNEL_SAVE;
-    }
-    else { // frequency scan
-        lastFoundFrqOrChan = gRxVfo->freq_config_RX.Frequency;
-    }
-
-
-    gScanKeepResult = true;
 }
 
 void CHFRSCANNER_Stop(void)
@@ -194,25 +158,18 @@ void CHFRSCANNER_Stop(void)
     
     gScanStateDir = SCAN_OFF;
 
-    const uint32_t chFr = gScanKeepResult ? lastFoundFrqOrChan : initialFrqOrChan;
-    const bool channelChanged = chFr != initialFrqOrChan;
+    // stays where the scan is: on the station it has found, or else on the channel or frequency it is at
     if (IS_MR_CHANNEL(gNextMrChannel)) {
-        gEeprom.MrChannel[gEeprom.RX_VFO]     = chFr;
-        gEeprom.ScreenChannel[gEeprom.RX_VFO] = chFr;
+        gEeprom.MrChannel[gEeprom.RX_VFO]     = gNextMrChannel;
+        gEeprom.ScreenChannel[gEeprom.RX_VFO] = gNextMrChannel;
         RADIO_ConfigureChannel(gEeprom.RX_VFO, VFO_CONFIGURE_RELOAD);
-
-        if(channelChanged) {
-            SETTINGS_SaveVfoIndices();
-            gUpdateStatus = true;
-        }
+        SETTINGS_SaveVfoIndices();
+        gUpdateStatus = true;
     }
     else {
-        gRxVfo->freq_config_RX.Frequency = chFr;
         RADIO_ApplyOffset(gRxVfo);
         RADIO_ConfigureSquelchAndOutputPower(gRxVfo);
-        if(channelChanged) {
-            SETTINGS_SaveChannel(gRxVfo->CHANNEL_SAVE, gEeprom.RX_VFO, gRxVfo, 1);
-        }
+        SETTINGS_SaveChannel(gRxVfo->CHANNEL_SAVE, gEeprom.RX_VFO, gRxVfo, 1);
     }
 
     #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE

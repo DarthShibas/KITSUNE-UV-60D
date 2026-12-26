@@ -615,7 +615,7 @@ static void MAIN_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 #endif
             }
             else {
-                CHFRSCANNER_Stop();     // stays on the last channel that was active
+                CHFRSCANNER_Stop();     // stays on the station, or the channel it is at
 
 #ifdef ENABLE_VOICE
                 gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
@@ -663,8 +663,6 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
                     gVfoConfigureMode = VFO_CONFIGURE;
                     gFlagResetVfos    = true;
-
-                    lastFoundFrqOrChan = lastFoundFrqOrChanOld;
 
                     CHFRSCANNER_ContinueScanning();
                 }

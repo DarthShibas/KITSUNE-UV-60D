@@ -48,10 +48,6 @@
     #include "app/rega.h"
 #endif
 
-#if defined(ENABLE_FMRADIO)
-static void ACTION_Scan_FM(bool bRestart);
-#endif
-
 #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
 static void ACTION_AlarmOr1750(bool b1750);
 inline static void ACTION_Alarm() { ACTION_AlarmOr1750(false); }
@@ -194,7 +190,6 @@ void ACTION_Scan(bool bRestart)
 
 #ifdef ENABLE_FMRADIO
     if (gFmRadioMode) {
-        ACTION_Scan_FM(bRestart);
         return;
     }
 #endif
@@ -385,46 +380,6 @@ void ACTION_FM(void)
 
         gRequestDisplayScreen = DISPLAY_FM;
     }
-}
-
-static void ACTION_Scan_FM(bool bRestart)
-{
-    if (FUNCTION_IsRx())
-        return;
-
-    GUI_SelectNextDisplay(DISPLAY_FM);
-
-    gMonitor = false;
-
-    if (gFM_ScanState != FM_SCAN_OFF) {
-        FM_PlayAndUpdate();
-
-#ifdef ENABLE_VOICE
-        gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-#endif
-        return;
-    }
-
-    uint16_t freq;
-
-    if (bRestart) {
-        gFM_AutoScan = true;
-        gFM_ChannelPosition = 0;
-        FM_EraseChannels();
-        freq = BK1080_GetFreqLoLimit(gEeprom.FM_Band);
-    } else {
-        gFM_AutoScan = false;
-        gFM_ChannelPosition = 0;
-        freq = gEeprom.FM_FrequencyPlaying;
-    }
-
-    BK1080_GetFrequencyDeviation(freq);
-    FM_Tune(freq, 1, bRestart);
-
-#ifdef ENABLE_VOICE
-    gAnotherVoiceID = VOICE_ID_SCANNING_BEGIN;
-#endif
-
 }
 
 #endif

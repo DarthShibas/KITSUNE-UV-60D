@@ -1,5 +1,6 @@
 // UV60D / UV-K5 board (DP32G030, Cortex-M0, BK4819, ST7565, 8 KB EEPROM) for testing firmware images. emuk5 firmware.bin eeprom.bin < script
 #define _GNU_SOURCE
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,8 +26,9 @@ static int eelog,bklog,perlog; static long eew,lcdn;
 static u8 mat[5]; static bool ptt;
 /* i2c */
 static int ist,ibit,ibyte,isl; static u8 idat,iout; static u16 iadr; static bool isda=1,iscl=1,irdm; static u8 pg[64]; static int npg; static u16 pga; static u16 bk80[64]; static u8 br;
-static void istop(void){if(ist==3&&isl==0xA0&&npg){for(int i=0;i<npg;i++)ee[(pga&~31)|((pga+i)&31)]=pg[i];eew++;if(eelog)printf("EE %04x n=%d t=%.1f\n",pga,npg,T());if(pga>=0x1d00&&!(pga>=0x1ff0))printf("CALIBRATION WRITE %04x t=%.1f pc=%05x\n",pga,T(),curpc);}npg=0;ist=0;isda=1;}
-static u8 inext(void){if(isl==0xA1){return ee[iadr++&0x1fff];}u16 v=bk80[br&63];u8 r=ibyte++&1?v:v>>8;return r;}
+static void istop(void){if(ist==3&&isl==0xA0&&npg){for(int i=0;i<npg;i++)ee[(pga&~31)|((pga+i)&31)]=pg[i];eew++;if(eelog)printf("EE %04x n=%d t=%.1f\n",pga,npg,T());if(pga>=0x1e00&&!(pga>=0x1ff0))printf("CALIBRATION WRITE %04x t=%.1f pc=%05x\n",pga,T(),curpc);}npg=0;ist=0;isda=1;}
+static int fst[8],nfst;	/* FM stations, in 0.1 MHz */
+static u8 inext(void){if(isl==0xA1){return ee[iadr++&0x1fff];}u16 v=bk80[br&63];if((br&63)==7||(br&63)==10){int f=875+(bk80[3]&0x3ff),on=0;for(int i=0;i<nfst;i++)on|=fst[i]==f;v=(br&63)==7?(on?12:0):on?32:5;}u8 r=ibyte++&1?v:v>>8;return r;}
 static void i2c(bool scl,bool sda,bool out){static bool os=1,od=1;
   if(scl&&os&&out&&od!=sda){if(!sda){if(ist!=0&&ist!=9&&npg==0){}ist=1;ibit=0;idat=0;irdm=0;isda=1;npg=0;}else istop();}
   else if(ist&&ist<9){
@@ -45,10 +47,13 @@ static void i2c(bool scl,bool sda,bool out){static bool os=1,od=1;
 static u16 bk[128]; static u32 bsh; static int bn; static bool bcs=1,bcl; static u16 bout; static bool bsda;
 static u32 sigs[8][2]; static int nsig,spikes; static u32 cpf; static u16 cpt=0x8000,cpd=0x8000,cpd2,irqf; static bool wason; static u16 cttone; static bool txon; static u32 txf;
 static int level(void){static u32 x;x=x*1103515245+12345;u32 f=bk[0x38]|(u32)bk[0x39]<<16;int l=0;for(int i=0;i<nsig;i++){u32 d=f>sigs[i][0]?f-sigs[i][0]:sigs[i][0]-f;if(d<900){int v=sigs[i][1]-d/12;if(v>l)l=v;}}int n=58+(x>>28);if(spikes&&(x>>8)%spikes==0)n+=60;return l>n?l:n;}
+/* the meter starts high after tuning and comes down with this time constant, in ms */
+static double settau,mv=60,mt;static double T(void);
+static int meter(void){int l=level();if(settau>0){double t=T();mv+=(l-mv)*(1-exp(-(t-mt)/settau));mt=t;return (int)(mv+.5);}return l;}
 static bool sigon(void){return level()>130&&(bk[0x30]&0x8000)&&(bk[0x30]&1);}
 static void radio(void){bool o=sigon();if(o!=wason){wason=o;irqf|=o?4:8;if(cttone&&(bk[0x51]&0x9000)==0x9000){bool m=o&&(bk[7]&0x1fff)>=cttone-3u&&(bk[7]&0x1fff)<=cttone+3u;irqf|=m?0x80:0x40;}else if(!o)irqf|=0x140;}irqf&=bk[0x3f];}
-static u16 bkread(int r){static u32 x;x=x*69069+5;switch(r){case 0:return bk[0];case 2:{u16 v=irqf;return v;}case 0x0c:radio();return (irqf?1:0)|(wason?2:0)|(cttone&&wason?0x400:0);case 0x67:return level();case 0x65:return level()>130?20:90;case 0x63:return level()>130?5:70;case 0x64:return 0;case 0x0d:return !(bk[0x32]&1)?0x8000:cpf?cpf>>16:0x8000;case 0x0e:return cpf;case 0x68:return cpt;case 0x69:return cpd;case 0x6a:return cpd2;case 0x7e:return bk[0x7e];}return bk[r];}
-static void bkwrite(int r,u16 v){static int rd2;(void)rd2;if(r==2){bk[2]=irqf;irqf=0;return;}bk[r]=v;if(bklog)printf("BKW %02x=%04x t=%.2f\n",r,v,T());if(r==0x30){bool t=(v&2)&&(v&8)&&(v&0x40?1:1)&&!(v&1)&&(v>>7&1);t=(v&0x0a)==0x0a&&!(v&1);if(t!=txon){txon=t;txf=bk[0x38]|(u32)bk[0x39]<<16;printf("AIR %s f=%u pa=%04x tone=%04x/%04x t=%.1f\n",t?"on":"off",txf,bk[0x36],bk[0x51],bk[7],T());}}}
+static u16 bkread(int r){static u32 x;x=x*69069+5;switch(r){case 0:return bk[0];case 2:{u16 v=irqf;return v;}case 0x0c:radio();return (irqf?1:0)|(wason?2:0)|(cttone&&wason?0x400:0);case 0x67:return meter();case 0x65:return level()>130?20:90;case 0x63:return level()>130?5:70;case 0x64:return 0;case 0x0d:return !(bk[0x32]&1)?0x8000:cpf?cpf>>16:0x8000;case 0x0e:return cpf;case 0x68:return cpt;case 0x69:return cpd;case 0x6a:return cpd2;case 0x7e:return bk[0x7e];}return bk[r];}
+static void bkwrite(int r,u16 v){static int rd2;(void)rd2;if(r==2){bk[2]=irqf;irqf=0;return;}if(r==0x30&&!v){mv=170;mt=T();}bk[r]=v;if(bklog)printf("BKW %02x=%04x t=%.2f\n",r,v,T());if(r==0x30){bool t=(v&2)&&(v&8)&&(v&0x40?1:1)&&!(v&1)&&(v>>7&1);t=(v&0x0a)==0x0a&&!(v&1);if(t!=txon){txon=t;txf=bk[0x38]|(u32)bk[0x39]<<16;printf("AIR %s f=%u pa=%04x tone=%04x/%04x t=%.1f\n",t?"on":"off",txf,bk[0x36],bk[0x51],bk[7],T());}}}
 static u16 bk2; 
 static void bkpin(bool cs,bool cl,bool da,bool out){if(cs){bn=0;bsh=0;bcs=1;bcl=cl;return;}if(bcs){bcs=0;bn=0;bsh=0;bcl=cl;return;}
   if(cl&&!bcl){if(bn<8||!(bsh>>(bn<24?bn-8:0)&0x80&&0)){bsh=bsh<<1|(out?da:0);bn++;}if(bn==24){u8 r=bsh>>16;if(!(r&0x80)){bk2=0;bkwrite(r,bsh);}}}
@@ -113,6 +118,7 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");memset(fl,0xff,sizeof fl);if(!fr
     else if(!strcmp(a[0],"key")){double d=n>2?atof(a[2]):80,g=n>3?atof(a[3]):250;if(!strcmp(a[1],"ptt")){ptt=1;run(d);ptt=0;run(g);}else if(key(a[1],&r,&k)){mat[r]|=1<<k;run(d);mat[r]&=~(1<<k);run(g);}else printf("?? %s",ln);}
     else if(!strcmp(a[0],"down")||!strcmp(a[0],"release")){bool d=a[0][0]=='d';if(!strcmp(a[1],"ptt"))ptt=d;else if(key(a[1],&r,&k)){if(d)mat[r]|=1<<k;else mat[r]&=~(1<<k);}}
     else if(!strcmp(a[0],"sig")){if(n<2)nsig=0;else if(nsig<8){sigs[nsig][0]=strtoul(a[1],0,0);sigs[nsig++][1]=atoi(a[2]);}}
+    else if(!strcmp(a[0],"station")){if(n<2)nfst=0;else fst[nfst++&7]=atoi(a[1]);}else if(!strcmp(a[0],"settle"))settau=atof(a[1]);
     else if(!strcmp(a[0],"tone"))cttone=atoi(a[1]);else if(!strcmp(a[0],"spikes"))spikes=atoi(a[1]);
     else if(!strcmp(a[0],"copy")){cpf=strtoul(a[1],0,0);cpt=n>2?strtoul(a[2],0,0):0x8000;cpd=n>3?strtoul(a[3],0,0):0x8000;cpd2=n>4?strtoul(a[4],0,0):0;}
     else if(!strcmp(a[0],"adc"))adcv4=atoi(a[1]);else if(!strcmp(a[0],"ee"))eelog=atoi(a[1]);else if(!strcmp(a[0],"per"))perlog=atoi(a[1]);else if(!strcmp(a[0],"bk"))bklog=atoi(a[1]);

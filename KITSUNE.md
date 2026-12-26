@@ -16,7 +16,7 @@ and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The 
 
 **Screen** (`ui/menu.c`, `ui/welcome.c`, `ui/helper.c`): the menu, the start picture, bold letters made from the normal ones.
 
-**Keys** (`app/main.c`): F 5 spectrum, F 7 weather, hold 0 channel list; EXIT keeps the last active channel of a scan.
+**Keys** (`app/main.c`): F 5 spectrum, F 7 weather, hold 0 channel list; EXIT ends a scan where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, names at EEPROM 0x1D00, 20 x 10 letters.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 

@@ -153,7 +153,7 @@ void SETTINGS_InitEEPROM(void)
         } __attribute__((packed)) fmCfg;
         EEPROM_ReadBuffer(0x0E88, &fmCfg, 4);
 
-        gEeprom.FM_Band = fmCfg.band;
+        gEeprom.FM_Band = 0;	// always 87.5 to 108 MHz
         //gEeprom.FM_Space = fmCfg.space;
         gEeprom.FM_SelectedFrequency = 
             (fmCfg.selFreq >= BK1080_GetFreqLoLimit(gEeprom.FM_Band) && fmCfg.selFreq <= BK1080_GetFreqHiLimit(gEeprom.FM_Band)) ? 
