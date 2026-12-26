@@ -30,15 +30,9 @@ const freq_band_table_t BX4819_band2 = {84000000, BX4819_band2_upper};
 
 const freq_band_table_t frequencyBandTable[] =
 {
-    #ifndef ENABLE_WIDE_RX
-        // QS original
-        [BAND1_50MHz ]={.lower =  5000000,  .upper =  7600000},
-        [BAND7_470MHz]={.lower = 47000000,  .upper = 60000000},
-    #else
         // extended range
         [BAND1_50MHz ]={.lower =  BX4819_band1_lower, .upper =  10800000},
         [BAND7_470MHz]={.lower = 47000000, .upper = BX4819_band2_upper},
-    #endif
         [BAND2_108MHz]={.lower = 10800000,  .upper = 13700000},
         [BAND3_137MHz]={.lower = 13700000,  .upper = 17400000},
         [BAND4_174MHz]={.lower = 17400000,  .upper = 35000000},
@@ -46,7 +40,6 @@ const freq_band_table_t frequencyBandTable[] =
         [BAND6_400MHz]={.lower = 40000000,  .upper = 47000000}
 };
 
-#ifdef ENABLE_NOAA
     const uint32_t NoaaFrequencyTable[10] =
     {
         16255000,
@@ -60,8 +53,6 @@ const freq_band_table_t frequencyBandTable[] =
         16177500,
         16327500
     };
-#endif
-
 
 // this order of steps has to be preserved for backwards compatibility with other/stock firmwares
 const uint16_t gStepFrequencyTable[] = {
@@ -93,7 +84,6 @@ const uint16_t gStepFrequencyTable[] = {
     [STEP_500kHz]   = 50000
 };
 
-
 const STEP_Setting_t StepSortedIndexes[] = {
     STEP_0_01kHz, STEP_0_05kHz, STEP_0_1kHz, STEP_0_25kHz, STEP_0_5kHz, STEP_1kHz, STEP_1_25kHz, STEP_2_5kHz, STEP_5kHz, STEP_6_25kHz,
     STEP_8_33kHz, STEP_9kHz, STEP_10kHz, STEP_12_5kHz, STEP_15kHz, STEP_20kHz, STEP_25kHz, STEP_30kHz, STEP_50kHz, STEP_100kHz,
@@ -114,7 +104,6 @@ uint32_t FREQUENCY_GetSortedIdxFromStepIdx(uint8_t stepIdx)
 }
 
 static_assert(ARRAY_SIZE(gStepFrequencyTable) == STEP_N_ELEM);
-
 
 FREQUENCY_Band_t FREQUENCY_GetBand(uint32_t Frequency)
 {
@@ -143,7 +132,6 @@ uint8_t FREQUENCY_CalculateOutputPower(uint8_t TxpLow, uint8_t TxpMid, uint8_t T
 
     return TxpMid;
 }
-
 
 uint32_t FREQUENCY_RoundToStep(uint32_t freq, uint16_t step)
 {
@@ -212,37 +200,6 @@ int32_t TX_freq_check(const uint32_t Frequency)
             if (Frequency >= 40000000 && Frequency < 43800000)
                 return 0;
             break;
-
-#ifdef ENABLE_FEAT_F4HWN_PMR
-        case F_LOCK_PMR:
-            if (Frequency >= 44600625 && Frequency <= 44619375)
-                return 0;
-            break;
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN_GMRS_FRS_MURS
-        case F_LOCK_GMRS_FRS_MURS:
-            // https://forums.radioreference.com/threads/the-great-unofficial-radioreference-frs-gmrs-murs-fact-sheet.275370/
-            if ((Frequency >= 46255000 && Frequency <= 46272500) ||
-                (Frequency >= 46755000 && Frequency <= 46772500)) // FRS/GMRS
-                return 0;
-            if (Frequency == 15182000 || 
-                Frequency == 15188000 || 
-                Frequency == 15194000 || 
-                Frequency == 15457000 || 
-                Frequency == 15460000) // MURS
-                return 0;
-            break;
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN_CA 
-        case F_LOCK_CA:
-            if (Frequency >= 14400000 && Frequency < 14800000)
-                return 0;
-            if (Frequency >= 43000000 && Frequency < 45000000)
-                return 0;
-            break;
-#endif
 
         case F_LOCK_ALL:
             break;

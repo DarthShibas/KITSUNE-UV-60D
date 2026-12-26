@@ -19,9 +19,7 @@
 #include <string.h>
 #include <stdio.h>     // NULL
 
-#ifdef ENABLE_AM_FIX
     #include "am_fix.h"
-#endif
 
 #include "audio.h"
 #include "board.h"
@@ -30,16 +28,10 @@
 #include "settings.h"
 #include "version.h"
 
-#ifdef ENABLE_FEAT_F4HWN
-    #ifdef ENABLE_FMRADIO
         #include "app/action.h"
         #include "ui/ui.h"
-    #endif
-    #ifdef ENABLE_SPECTRUM
         #include "app/spectrum.h"
-    #endif
     #include "app/chFrScanner.h"
-#endif
 
 #include "app/app.h"
 #include "app/dtmf.h"
@@ -52,22 +44,17 @@
 #include "driver/system.h"
 #include "driver/systick.h"
 #include "driver/eeprom.h"
-#ifdef ENABLE_UART
     #include "driver/uart.h"
-#endif
 
 #include "helper/battery.h"
 #include "helper/boot.h"
 
-#include "ui/lock.h"
 #include "ui/welcome.h"
 #include "ui/menu.h"
 void _putchar(__attribute__((unused)) char c)
 {
 
-#ifdef ENABLE_UART
     UART_Send((uint8_t *)&c, 1);
-#endif
 
 }
 
@@ -85,16 +72,13 @@ void Main(void)
         | SYSCON_DEV_CLK_GATE_AES_BITS_ENABLE
         | SYSCON_DEV_CLK_GATE_PWM_PLUS0_BITS_ENABLE;
 
-
     SYSTICK_Init();
     BOARD_Init();
 
     boot_counter_10ms = 250;   // 2.5 sec
 
-#ifdef ENABLE_UART
     UART_Init();
     UART_Send(UART_Version, strlen(UART_Version));
-#endif
 
     // Not implementing authentic device checks
 
@@ -107,10 +91,8 @@ void Main(void)
 
     SETTINGS_InitEEPROM();
 
-    #ifdef ENABLE_FEAT_F4HWN
         gDW = gEeprom.DUAL_WATCH;
         gCB = gEeprom.CROSS_BAND_RX_TX;
-    #endif
 
     SETTINGS_WriteBuildOptions();
     SETTINGS_LoadCalibration();
@@ -127,51 +109,22 @@ void Main(void)
 
     BATTERY_GetReadings(false);
 
-#ifdef ENABLE_AM_FIX
     AM_fix_init();
-#endif
 
     BOOT_Mode_t  BootMode = BOOT_GetMode();
-
-#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-    if (BootMode == BOOT_MODE_RESCUE_OPS)
-    {
-        gEeprom.MENU_LOCK = !gEeprom.MENU_LOCK;
-        SETTINGS_SaveSettings();
-    }
-
-    /*
-    if(gEeprom.MENU_LOCK == true) // Force Main Only
-    {
-        gEeprom.DUAL_WATCH = 0;
-        gEeprom.CROSS_BAND_RX_TX = 0;
-        //gFlagReconfigureVfos = true;
-        //gUpdateStatus        = true;
-    }
-    */
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-    if (BootMode == BOOT_MODE_F_LOCK && gEeprom.MENU_LOCK == true)
-    {
-        BootMode = BOOT_MODE_NORMAL;
-    }
-#endif
 
     if (BootMode == BOOT_MODE_F_LOCK)
     {
 
         gF_LOCK = true;            // flag to say include the hidden menu items
-        #ifdef ENABLE_FEAT_F4HWN
             gEeprom.KEY_LOCK = 0;
             SETTINGS_SaveSettings();
-            gMenuCursor = UI_MENU_GetMenuIdx(MENU_F_LOCK);
+            gMenuCursor = MENU_F_LOCK;
             gSubMenuSelection = gSetting_F_LOCK;
-        #endif
     }
 
     // count the number of menu items
-    UI_MENU_Count();
+    UI_MENU_Count(false);
 
     // wait for user to release all butts before moving on
     if (!GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) ||
@@ -209,11 +162,7 @@ void Main(void)
 
         BACKLIGHT_TurnOn();
 
-#ifdef ENABLE_FEAT_F4HWN
         if (gEeprom.POWER_ON_DISPLAY_MODE != POWER_ON_DISPLAY_MODE_NONE && gEeprom.POWER_ON_DISPLAY_MODE != POWER_ON_DISPLAY_MODE_SOUND)
-#else
-        if (gEeprom.POWER_ON_DISPLAY_MODE != POWER_ON_DISPLAY_MODE_NONE)
-#endif
         {   // 2.55 second boot-up screen
             while (boot_counter_10ms > 0)
             {
@@ -226,57 +175,16 @@ void Main(void)
             RADIO_SetupRegisters(true);
         }
 
-#ifdef ENABLE_PWRON_PASSWORD
-        if (gEeprom.POWER_ON_PASSWORD < 1000000)
-        {
-            bIsInLockScreen = true;
-            UI_DisplayLock();
-            bIsInLockScreen = false;
-
-            // 500ms
-            for (int i = 0; i < 50;)
-            {
-                i = (GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) && KEYBOARD_Poll() == KEY_INVALID) ? i + 1 : 0;
-                SYSTEM_DelayMs(10);
-            }
-            gKeyReading0 = KEY_INVALID;
-            gKeyReading1 = KEY_INVALID;
-            gDebounceCounter = 0;
-        }
-#endif
-
         BOOT_ProcessMode(BootMode);
 
         GPIO_ClearBit(&GPIOA->DATA, GPIOA_PIN_VOICE_0);
 
         gUpdateStatus = true;
 
-#ifdef ENABLE_VOICE
-        {
-            uint8_t Channel;
-
-            AUDIO_SetVoiceID(0, VOICE_ID_WELCOME);
-
-            Channel = gEeprom.ScreenChannel[gEeprom.TX_VFO];
-            if (IS_MR_CHANNEL(Channel))
-            {
-                AUDIO_SetVoiceID(1, VOICE_ID_CHANNEL_MODE);
-                AUDIO_SetDigitVoice(2, Channel + 1);
-            }
-            else if (IS_FREQ_CHANNEL(Channel))
-                AUDIO_SetVoiceID(1, VOICE_ID_FREQUENCY_MODE);
-
-            AUDIO_PlaySingleVoice(0);
-        }
-#endif
-
-#ifdef ENABLE_NOAA
         RADIO_ConfigureNOAA();
-#endif
     }
 
     /*
-    #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
     if(gEeprom.CURRENT_STATE == 2 || gEeprom.CURRENT_STATE == 5)
     {
             gScanRangeStart = gScanRangeStart ? 0 : gTxVfo->pRX->Frequency;
@@ -296,30 +204,24 @@ void Main(void)
             CHFRSCANNER_Start(true, SCAN_FWD);
             break;
 
-        #ifdef ENABLE_FMRADIO
         case 3:
             ACTION_FM();
             GUI_SelectNextDisplay(gRequestDisplayScreen);
             break;
-        #endif
 
-        #ifdef ENABLE_SPECTRUM
         case 4:
             APP_RunSpectrum();
             break;
         case 5:
             APP_RunSpectrum();
             break;
-        #endif
 
         default:
             // No action for CURRENT_STATE == 0 or other unexpected values
             break;
     }
-    #endif
     */
 
-    #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         if (gEeprom.CURRENT_STATE == 2 || gEeprom.CURRENT_STATE == 5) {
             gScanRangeStart = gScanRangeStart ? 0 : gTxVfo->pRX->Frequency;
             gScanRangeStop = gEeprom.VfoInfo[!gEeprom.TX_VFO].freq_config_RX.Frequency;
@@ -335,18 +237,13 @@ void Main(void)
         if (gEeprom.CURRENT_STATE == 1 || gEeprom.CURRENT_STATE == 2) {
             CHFRSCANNER_Start(true, SCAN_FWD);
         }
-        #ifdef ENABLE_FMRADIO
         else if (gEeprom.CURRENT_STATE == 3) {
             ACTION_FM();
             GUI_SelectNextDisplay(gRequestDisplayScreen);
         }
-        #endif
-        #ifdef ENABLE_SPECTRUM
         else if (gEeprom.CURRENT_STATE == 4 || gEeprom.CURRENT_STATE == 5) {
             APP_RunSpectrum();
         }
-        #endif
-    #endif
         
     while (true) {
         APP_Update();

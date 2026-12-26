@@ -44,7 +44,6 @@ void EEPROM_WriteBuffer(uint16_t Address, const void *pBuffer)
     if (pBuffer == NULL || Address >= 0x2000)
         return;
 
-
     uint8_t buffer[8];
     EEPROM_ReadBuffer(Address, buffer, 8);
     if (memcmp(pBuffer, buffer, 8) == 0) {

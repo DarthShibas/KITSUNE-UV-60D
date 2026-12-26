@@ -15,11 +15,10 @@
  *     limitations under the License.
  */
 
+#include <stdlib.h>
 #include <string.h>
 
-#if !defined(ENABLE_OVERLAY)
     #include "ARMCM0.h"
-#endif
 #include "app/dtmf.h"
 #include "app/generic.h"
 #include "app/menu.h"
@@ -32,13 +31,11 @@
 #include "driver/eeprom.h"
 #include "driver/gpio.h"
 #include "driver/keyboard.h"
+#include "driver/st7565.h"
 #include "frequencies.h"
 #include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
-#if defined(ENABLE_OVERLAY)
-    #include "sram-overlay.h"
-#endif
 #include "ui/inputbox.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
@@ -48,34 +45,6 @@
 #endif
 
 uint8_t gUnlockAllTxConfCnt;
-
-#ifdef ENABLE_F_CAL_MENU
-    void writeXtalFreqCal(const int32_t value, const bool update_eeprom)
-    {
-        BK4819_WriteRegister(BK4819_REG_3B, 22656 + value);
-
-        if (update_eeprom)
-        {
-            struct
-            {
-                int16_t  BK4819_XtalFreqLow;
-                uint16_t EEPROM_1F8A;
-                uint16_t EEPROM_1F8C;
-                uint8_t  VOLUME_GAIN;
-                uint8_t  DAC_GAIN;
-            } __attribute__((packed)) misc;
-
-            gEeprom.BK4819_XTAL_FREQ_LOW = value;
-
-            // radio 1 .. 04 00 46 00 50 00 2C 0E
-            // radio 2 .. 05 00 46 00 50 00 2C 0E
-            //
-            EEPROM_ReadBuffer(0x1F88, &misc, 8);
-            misc.BK4819_XtalFreqLow = value;
-            EEPROM_WriteBuffer(0x1F88, &misc);
-        }
-    }
-#endif
 
 void MENU_StartCssScan(void)
 {
@@ -88,13 +57,7 @@ void MENU_StartCssScan(void)
 
 void MENU_CssScanFound(void)
 {
-    if(gScanCssResultType == CODE_TYPE_DIGITAL || gScanCssResultType == CODE_TYPE_REVERSE_DIGITAL) {
-        gMenuCursor = UI_MENU_GetMenuIdx(MENU_R_DCS);
-    }
-    else if(gScanCssResultType == CODE_TYPE_CONTINUOUS_TONE) {
-        gMenuCursor = UI_MENU_GetMenuIdx(MENU_R_CTCS);
-    }
-
+    gMenuCursor = MENU_R_TONE;
     MENU_ShowCurrentSetting();
 
     gUpdateStatus = true;
@@ -105,467 +68,101 @@ void MENU_StopCssScan(void)
 {
     gCssBackgroundScan = false;
 
-#ifdef ENABLE_VOICE
-    gAnotherVoiceID       = VOICE_ID_SCANNING_STOP;
-#endif
     gUpdateDisplay = true;
     gUpdateStatus = true;
 }
 
 int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 {
-    *pMin = 0;
+    const MenuChoice_t *c = UI_MENU_Choices(menu_id);
 
-    switch (menu_id)
-    {
-        case MENU_SQL:
-            //*pMin = 0;
-            *pMax = 9;
-            break;
+    *pMin = menu_id == MENU_SET_CTR;
+    *pMax = c ? c->n - 1 : MR_CHANNEL_LAST;
 
-        case MENU_STEP:
-            //*pMin = 0;
-            *pMax = STEP_N_ELEM - 1;
-            break;
-
-        case MENU_ABR:
-            //*pMin = 0;
-            *pMax = 61;
-            break;
-
-        case MENU_ABR_MIN:
-            //*pMin = 0;
-            *pMax = 9;
-            break;
-
-        case MENU_ABR_MAX:
-            *pMin = 1;
-            *pMax = 10;
-            break;
-
-        case MENU_F_LOCK:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_F_LOCK) - 1;
-            break;
-
-        case MENU_MDF:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_MDF) - 1;
-            break;
-
-        case MENU_TXP:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_TXP) - 1;
-            break;
-
-        case MENU_SFT_D:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SFT_D) - 1;
-            break;
-
-        case MENU_TDR:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_RXMode) - 1;
-            break;
-
-        #ifdef ENABLE_VOICE
-            case MENU_VOICE:
-                //*pMin = 0;
-                *pMax = ARRAY_SIZE(gSubMenu_VOICE) - 1;
-                break;
-        #endif
-
-        case MENU_SC_REV:
-            //*pMin = 0;
-            *pMax = 104;
-            break;
-
-        case MENU_ROGER:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_ROGER) - 1;
-            break;
-
-        case MENU_PONMSG:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_PONMSG) - 1;
-            break;
-
-        case MENU_R_DCS:
-        case MENU_T_DCS:
-            //*pMin = 0;
-            *pMax = 208;
-            //*pMax = (ARRAY_SIZE(DCS_Options) * 2);
-            break;
-
-        case MENU_R_CTCS:
-        case MENU_T_CTCS:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(CTCSS_Options);
-            break;
-
-        case MENU_W_N:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_W_N) - 1;
-            break;
-
-        #ifdef ENABLE_ALARM
-            case MENU_AL_MOD:
-                //*pMin = 0;
-                *pMax = ARRAY_SIZE(gSubMenu_AL_MOD) - 1;
-                break;
-        #endif
-
-        case MENU_RESET:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_RESET) - 1;
-            break;
-
-        case MENU_COMPAND:
-        case MENU_ABR_ON_TX_RX:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_RX_TX) - 1;
-            break;
-
-        #ifndef ENABLE_FEAT_F4HWN
-            #ifdef ENABLE_AM_FIX
-                case MENU_AM_FIX:
-            #endif
-        #endif
-        #ifdef ENABLE_AUDIO_BAR
-            case MENU_MIC_BAR:
-        #endif
-        case MENU_BCL:
-        case MENU_BEEP:
-        case MENU_S_ADD1:
-        case MENU_S_ADD2:
-        case MENU_S_ADD3:
-        case MENU_STE:
-        case MENU_D_ST:
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_DCD:
-#endif
-        case MENU_D_LIVE_DEC:
-        #ifdef ENABLE_NOAA
-            case MENU_NOAA_S:
-        #endif
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_350TX:
-        case MENU_200TX:
-        case MENU_500TX:
-#endif
-        case MENU_350EN:
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCREN:
-#endif
-#ifdef ENABLE_FEAT_F4HWN
-        case MENU_SET_TMR:
-#endif
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
-            break;
-        case MENU_AM:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gModulationStr) - 1;
-            break;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCR:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SCRAMBLER) - 1;
-            break;
-#endif
-
-        case MENU_AUTOLK:
-            *pMax = 40;
-            break;
-
-        case MENU_TOT:
-            //*pMin = 0;
-            *pMin = 5;
-            *pMax = 179;
-            break;
-
-        #ifdef ENABLE_VOX
-            case MENU_VOX:
-        #endif
-        case MENU_RP_STE:
-            //*pMin = 0;
-            *pMax = 10;
-            break;
-
-        case MENU_MEM_CH:
-        case MENU_1_CALL:
-        case MENU_DEL_CH:
-        case MENU_MEM_NAME:
-            //*pMin = 0;
-            *pMax = MR_CHANNEL_LAST;
-            break;
-
-        case MENU_SLIST1:
-        case MENU_SLIST2:
-        case MENU_SLIST3:
-            *pMin = -1;
-            *pMax = MR_CHANNEL_LAST;
-            break;
-
-        case MENU_SAVE:
-            //*pMin = 0;
-            *pMax = 5;
-            break;
-
-        case MENU_MIC:
-            //*pMin = 0;
-            *pMax = 4;
-            break;
-
-        case MENU_S_LIST:
-            //*pMin = 0;
-            *pMax = 5;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_RSP:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_D_RSP) - 1;
-            break;
-#endif
-        case MENU_PTT_ID:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_PTT_ID) - 1;
-            break;
-
-        case MENU_BAT_TXT:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_BAT_TXT) - 1;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_HOLD:
-            *pMin = 5;
-            *pMax = 60;
-            break;
-#endif
-        case MENU_D_PRE:
-            *pMin = 3;
-            *pMax = 99;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_LIST:
-            *pMin = 1;
-            *pMax = 16;
-            break;
-#endif
-        #ifdef ENABLE_F_CAL_MENU
-            case MENU_F_CALI:
-                *pMin = -50;
-                *pMax = +50;
-                break;
-        #endif
-
-        case MENU_BATCAL:
-            *pMin = 1600;
-            *pMax = 2200;
-            break;
-
-        case MENU_BATTYP:
-            //*pMin = 0;
-            *pMax = 2;
-            break;
-
-        case MENU_F1SHRT ... MENU_KEYS_LAST:
-            //*pMin = 0;
-            *pMax = gSubMenu_SIDEFUNCTIONS_size-1;
-            break;
-
-#ifdef ENABLE_FEAT_F4HWN_SLEEP
-        case MENU_SET_OFF:
-            *pMax = 120;
-            break;
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN
-        case MENU_SET_PWR:
-            *pMax = ARRAY_SIZE(gSubMenu_SET_PWR) - 1;
-            break;
-        case MENU_SET_PTT:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SET_PTT) - 1;
-            break;
-        case MENU_SET_TOT:
-        case MENU_SET_EOT:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SET_TOT) - 1;
-            break;
-#ifdef ENABLE_FEAT_F4HWN_CTR
-        case MENU_SET_CTR:
-            *pMin = 1;
-            *pMax = 15;
-            break;
-#endif
-        case MENU_TX_LOCK:
-#ifdef ENABLE_FEAT_F4HWN_INV
-        case MENU_SET_INV:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
-            break;
-#endif
-        case MENU_SET_LCK:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SET_LCK) - 1;
-            break;
-        case MENU_SET_MET:
-        case MENU_SET_GUI:
-            //*pMin = 0;
-            *pMax = ARRAY_SIZE(gSubMenu_SET_MET) - 1;
-            break;
-        #ifdef ENABLE_FEAT_F4HWN_NARROWER
-            case MENU_SET_NFM:
-                //*pMin = 0;
-                *pMax = ARRAY_SIZE(gSubMenu_SET_NFM) - 1;
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_VOL
-            case MENU_SET_VOL:
-                //*pMin = 0;
-                *pMax = 63;
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-            case MENU_SET_KEY:
-                //*pMin = 0;
-                *pMax = 4;
-                break;
-        #endif
-#endif
-
-        default:
-            return -1;
+    if (menu_id == MENU_R_TONE || menu_id == MENU_T_TONE)
+        *pMax = 258;
+    else if (menu_id >= MENU_KEYS && menu_id <= MENU_KEYS_LAST)
+        *pMax = gSubMenu_SIDEFUNCTIONS_size - 1;
+    else if (menu_id == MENU_BATCAL) {
+        *pMin = 1600;
+        *pMax = 2200;
     }
+    return menu_id == MENU_OFFSET || menu_id == MENU_VOL || menu_id == MENU_MORE ? -1 : 0;
+}
 
-    return 0;
+static void ChannelChanged(void)
+{
+    SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true, false, true);
+    gVfoConfigureMode = VFO_CONFIGURE;
+    gFlagResetVfos    = true;
 }
 
 void MENU_AcceptSetting(void)
 {
-    int32_t        Min;
-    int32_t        Max;
-    FREQ_Config_t *pConfig = &gTxVfo->freq_config_RX;
+    const uint8_t       id = UI_MENU_GetCurrentMenuId();
+    const MenuChoice_t *c  = UI_MENU_Choices(id);
+    int32_t             Min, Max, v;
 
-    if (!MENU_GetLimits(UI_MENU_GetCurrentMenuId(), &Min, &Max))
+    if (!MENU_GetLimits(id, &Min, &Max))
     {
         if (gSubMenuSelection < Min) gSubMenuSelection = Min;
         else
         if (gSubMenuSelection > Max) gSubMenuSelection = Max;
     }
+    v = c && c->vals ? c->vals[gSubMenuSelection] : gSubMenuSelection;
+    if (c && c->var)
+        *c->var = v;
 
-    switch (UI_MENU_GetCurrentMenuId())
+    switch (id)
     {
-        default:
-            return;
-
-        case MENU_SQL:
-            gEeprom.SQUELCH_LEVEL = gSubMenuSelection;
-            gVfoConfigureMode     = VFO_CONFIGURE;
-            break;
-
+        // ---- they belong to the channel or the VFO ----
         case MENU_STEP:
-            gTxVfo->STEP_SETTING = FREQUENCY_GetStepIdxFromSortedIdx(gSubMenuSelection);
-            if (IS_FREQ_CHANNEL(gTxVfo->CHANNEL_SAVE))
-            {
-                gRequestSaveChannel = 1;
-            }
-            return;
-
+            gTxVfo->STEP_SETTING = FREQUENCY_GetStepIdxFromSortedIdx(v);
+            goto channel;
         case MENU_TXP:
-            gTxVfo->OUTPUT_POWER = gSubMenuSelection;
-            gRequestSaveChannel = 1;
-            return;
-
-        case MENU_T_DCS:
-            pConfig = &gTxVfo->freq_config_TX;
-
-            // Fallthrough
-
-        case MENU_R_DCS: {
-            if (gSubMenuSelection == 0) {
-                if (pConfig->CodeType == CODE_TYPE_CONTINUOUS_TONE) {
-                    return;
-                }
-                pConfig->Code = 0;
-                pConfig->CodeType = CODE_TYPE_OFF;
-            }
-            else if (gSubMenuSelection < 105) {
-                pConfig->CodeType = CODE_TYPE_DIGITAL;
-                pConfig->Code = gSubMenuSelection - 1;
-            }
-            else {
-                pConfig->CodeType = CODE_TYPE_REVERSE_DIGITAL;
-                pConfig->Code = gSubMenuSelection - 105;
-            }
-
-            gRequestSaveChannel = 1;
-            return;
-        }
-        case MENU_T_CTCS:
-            pConfig = &gTxVfo->freq_config_TX;
-            [[fallthrough]];
-        case MENU_R_CTCS: {
-            if (gSubMenuSelection == 0) {
-                if (pConfig->CodeType != CODE_TYPE_CONTINUOUS_TONE) {
-                    return;
-                }
-                pConfig->Code     = 0;
-                pConfig->CodeType = CODE_TYPE_OFF;
-            }
-            else {
-                pConfig->Code     = gSubMenuSelection - 1;
-                pConfig->CodeType = CODE_TYPE_CONTINUOUS_TONE;
-            }
-
-            gRequestSaveChannel = 1;
-            return;
+            gTxVfo->OUTPUT_POWER = v;
+            goto channel;
+        case MENU_R_TONE:
+        case MENU_T_TONE: {
+            FREQ_Config_t *p = id == MENU_R_TONE ? &gTxVfo->freq_config_RX : &gTxVfo->freq_config_TX;
+            p->CodeType = v == 0 ? CODE_TYPE_OFF : v <= 50 ? CODE_TYPE_CONTINUOUS_TONE : v < 155 ? CODE_TYPE_DIGITAL : CODE_TYPE_REVERSE_DIGITAL;
+            p->Code     = v == 0 ? 0 : v <= 50 ? v - 1 : (v - 51) % 104;
+            goto channel;
         }
         case MENU_SFT_D:
-            gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION = gSubMenuSelection;
-            gRequestSaveChannel                   = 1;
-            return;
-
+            gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION = v;
+            goto channel;
         case MENU_OFFSET:
-            gTxVfo->TX_OFFSET_FREQUENCY = gSubMenuSelection;
-            gRequestSaveChannel         = 1;
-            return;
-
+            gTxVfo->TX_OFFSET_FREQUENCY = v;
+            goto channel;
         case MENU_W_N:
-            gTxVfo->CHANNEL_BANDWIDTH = gSubMenuSelection;
-            gRequestSaveChannel       = 1;
-            return;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCR:
-            gTxVfo->SCRAMBLING_TYPE = gSubMenuSelection;
-            #if 0
-                if (gSubMenuSelection > 0 && gSetting_ScrambleEnable)
-                    BK4819_EnableScramble(gSubMenuSelection - 1);
-                else
-                    BK4819_DisableScramble();
-            #endif
-            gRequestSaveChannel     = 1;
-            return;
-#endif
-
+            gTxVfo->CHANNEL_BANDWIDTH = v;
+            goto channel;
+        case MENU_AM:
+            gTxVfo->Modulation = v;
+            goto channel;
         case MENU_BCL:
-            gTxVfo->BUSY_CHANNEL_LOCK = gSubMenuSelection;
-            gRequestSaveChannel       = 1;
+            gTxVfo->BUSY_CHANNEL_LOCK = v;
+            goto channel;
+        case MENU_TX_LOCK:
+            gTxVfo->TX_LOCK = v;
+        channel:
+            gRequestSaveChannel = 1;
+            return;
+
+        case MENU_IN_ZONES:
+            gTxVfo->SCANLIST1_PARTICIPATION = v & 1;
+            gTxVfo->SCANLIST2_PARTICIPATION = v >> 1 & 1;
+            gTxVfo->SCANLIST3_PARTICIPATION = v >> 2;
+            ChannelChanged();
             return;
 
         case MENU_MEM_CH:
-            gTxVfo->CHANNEL_SAVE = gSubMenuSelection;
-            #if 0
-                gEeprom.MrChannel[0] = gSubMenuSelection;
-            #else
-                gEeprom.MrChannel[gEeprom.TX_VFO] = gSubMenuSelection;
-            #endif
+            RADIO_KeepAutoShift(gTxVfo);
+            gTxVfo->CHANNEL_SAVE = v;
+            gEeprom.MrChannel[gEeprom.TX_VFO] = v;
+            gEeprom.ScreenChannel[gEeprom.TX_VFO] = v;
+            gRequestSaveVFO     = true;
             gRequestSaveChannel = 2;
             gVfoConfigureMode   = VFO_CONFIGURE_RELOAD;
             gFlagResetVfos      = true;
@@ -577,388 +174,134 @@ void MENU_AcceptSetting(void)
                     break;
                 edit[i] = ' ';
             }
-
-            SETTINGS_SaveChannelName(gSubMenuSelection, edit);
+            SETTINGS_SaveChannelName(v, edit);
             return;
-
-        case MENU_SAVE:
-            gEeprom.BATTERY_SAVE = gSubMenuSelection;
-            break;
-
-        #ifdef ENABLE_VOX
-            case MENU_VOX:
-                gEeprom.VOX_SWITCH = gSubMenuSelection != 0;
-                if (gEeprom.VOX_SWITCH)
-                    gEeprom.VOX_LEVEL = gSubMenuSelection - 1;
-                SETTINGS_LoadCalibration();
-                gFlagReconfigureVfos = true;
-                gUpdateStatus        = true;
-                break;
-        #endif
-
-        case MENU_ABR:
-            gEeprom.BACKLIGHT_TIME = gSubMenuSelection;
-            #ifdef ENABLE_FEAT_F4HWN
-                gBackLight = false;
-            #endif
-            break;
-
-        case MENU_ABR_MIN:
-            gEeprom.BACKLIGHT_MIN = gSubMenuSelection;
-            gEeprom.BACKLIGHT_MAX = MAX(gSubMenuSelection + 1 , gEeprom.BACKLIGHT_MAX);
-            break;
-
-        case MENU_ABR_MAX:
-            gEeprom.BACKLIGHT_MAX = gSubMenuSelection;
-            gEeprom.BACKLIGHT_MIN = MIN(gSubMenuSelection - 1, gEeprom.BACKLIGHT_MIN);
-            break;
-
-        case MENU_ABR_ON_TX_RX:
-            gSetting_backlight_on_tx_rx = gSubMenuSelection;
-            break;
-
-        case MENU_TDR:
-            gEeprom.DUAL_WATCH = (gEeprom.TX_VFO + 1) * (gSubMenuSelection & 1);
-            gEeprom.CROSS_BAND_RX_TX = (gEeprom.TX_VFO + 1) * ((gSubMenuSelection & 2) > 0);
-
-            #ifdef ENABLE_FEAT_F4HWN
-                gDW = gEeprom.DUAL_WATCH;
-                gCB = gEeprom.CROSS_BAND_RX_TX;
-                gSaveRxMode = true;
-            #endif
-
-            gFlagReconfigureVfos = true;
-            gUpdateStatus        = true;
-            break;
-
-        case MENU_BEEP:
-            gEeprom.BEEP_CONTROL = gSubMenuSelection;
-            break;
-
-        case MENU_TOT:
-            gEeprom.TX_TIMEOUT_TIMER = gSubMenuSelection;
-            break;
-
-        #ifdef ENABLE_VOICE
-            case MENU_VOICE:
-                gEeprom.VOICE_PROMPT = gSubMenuSelection;
-                gUpdateStatus        = true;
-                break;
-        #endif
-
-        case MENU_SC_REV:
-            gEeprom.SCAN_RESUME_MODE = gSubMenuSelection;
-            break;
-
-        case MENU_MDF:
-            gEeprom.CHANNEL_DISPLAY_MODE = gSubMenuSelection;
-            break;
-
-        case MENU_AUTOLK:
-            gEeprom.AUTO_KEYPAD_LOCK = gSubMenuSelection;
-            gKeyLockCountdown        = gEeprom.AUTO_KEYPAD_LOCK * 30; // 15 seconds step
-            break;
-
-        case MENU_S_ADD1:
-            gTxVfo->SCANLIST1_PARTICIPATION = gSubMenuSelection;
-            SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true, false, true);
-            gVfoConfigureMode = VFO_CONFIGURE;
-            gFlagResetVfos    = true;
-            return;
-
-        case MENU_S_ADD2:
-            gTxVfo->SCANLIST2_PARTICIPATION = gSubMenuSelection;
-            SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true, false, true);
-            gVfoConfigureMode = VFO_CONFIGURE;
-            gFlagResetVfos    = true;
-            return;
-
-        case MENU_S_ADD3:
-            gTxVfo->SCANLIST3_PARTICIPATION = gSubMenuSelection;
-            SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true, false, true);
-            gVfoConfigureMode = VFO_CONFIGURE;
-            gFlagResetVfos    = true;
-            return;
-
-        case MENU_STE:
-            gEeprom.TAIL_TONE_ELIMINATION = gSubMenuSelection;
-            break;
-
-        case MENU_RP_STE:
-            gEeprom.REPEATER_TAIL_TONE_ELIMINATION = gSubMenuSelection;
-            break;
-
-        case MENU_MIC:
-            gEeprom.MIC_SENSITIVITY = gSubMenuSelection;
-            SETTINGS_LoadCalibration();
-            gFlagReconfigureVfos = true;
-            break;
-
-        #ifdef ENABLE_AUDIO_BAR
-            case MENU_MIC_BAR:
-                gSetting_mic_bar = gSubMenuSelection;
-                break;
-        #endif
-
-        case MENU_COMPAND:
-            gTxVfo->Compander = gSubMenuSelection;
-            SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true, false, true);
-            gVfoConfigureMode = VFO_CONFIGURE;
-            gFlagResetVfos    = true;
-//          gRequestSaveChannel = 1;
-            return;
-
-        case MENU_1_CALL:
-            gEeprom.CHAN_1_CALL = gSubMenuSelection;
-            break;
-
-        case MENU_S_LIST:
-            gEeprom.SCAN_LIST_DEFAULT = ZONE(gSubMenuSelection);
-            gRequestDisplayScreen = DISPLAY_MAIN;
-            gPttWasReleased       = true;     // the key that is still down does nothing there
-            break;
-
-        #ifdef ENABLE_ALARM
-            case MENU_AL_MOD:
-                gEeprom.ALARM_MODE = gSubMenuSelection;
-                break;
-        #endif
-
-        case MENU_D_ST:
-            gEeprom.DTMF_SIDE_TONE = gSubMenuSelection;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_RSP:
-            gEeprom.DTMF_DECODE_RESPONSE = gSubMenuSelection;
-            break;
-
-        case MENU_D_HOLD:
-            gEeprom.DTMF_auto_reset_time = gSubMenuSelection;
-            break;
-#endif
-        case MENU_D_PRE:
-            gEeprom.DTMF_PRELOAD_TIME = gSubMenuSelection * 10;
-            break;
-
-        case MENU_PTT_ID:
-            gTxVfo->DTMF_PTT_ID_TX_MODE = gSubMenuSelection;
-            gRequestSaveChannel         = 1;
-            return;
-
-        case MENU_BAT_TXT:
-            gSetting_battery_text = gSubMenuSelection;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_DCD:
-            gTxVfo->DTMF_DECODING_ENABLE = gSubMenuSelection;
-            DTMF_clear_RX();
-            gRequestSaveChannel = 1;
-            return;
-#endif
-
-        case MENU_D_LIVE_DEC:
-            gSetting_live_DTMF_decoder = gSubMenuSelection;
-            gDTMF_RX_live_timeout = 0;
-            memset(gDTMF_RX_live, 0, sizeof(gDTMF_RX_live));
-            if (!gSetting_live_DTMF_decoder)
-                BK4819_DisableDTMF();
-            gFlagReconfigureVfos     = true;
-            gUpdateStatus            = true;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_LIST:
-            gDTMF_chosen_contact = gSubMenuSelection - 1;
-            if (gIsDtmfContactValid)
-            {
-                GUI_SelectNextDisplay(DISPLAY_MAIN);
-                gDTMF_InputMode       = true;
-                gDTMF_InputBox_Index  = 3;
-                memcpy(gDTMF_InputBox, gDTMF_ID, 4);
-                gRequestDisplayScreen = DISPLAY_INVALID;
-            }
-            return;
-#endif
-        case MENU_PONMSG:
-            gEeprom.POWER_ON_DISPLAY_MODE = gSubMenuSelection;
-            break;
-
-        case MENU_ROGER:
-            gEeprom.ROGER = gSubMenuSelection;
-            break;
-
-        case MENU_AM:
-            gTxVfo->Modulation     = gSubMenuSelection;
-            gRequestSaveChannel = 1;
-            return;
-
-        #ifndef ENABLE_FEAT_F4HWN
-            #ifdef ENABLE_AM_FIX
-                case MENU_AM_FIX:
-                    gSetting_AM_fix = gSubMenuSelection;
-                    gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
-                    gFlagResetVfos    = true;
-                    break;
-            #endif
-        #endif
-
-        #ifdef ENABLE_NOAA
-            case MENU_NOAA_S:
-                gEeprom.NOAA_AUTO_SCAN = gSubMenuSelection;
-                gFlagReconfigureVfos   = true;
-                break;
-        #endif
 
         case MENU_DEL_CH:
-            SETTINGS_UpdateChannel(gSubMenuSelection, NULL, false, false, true);
+            SETTINGS_UpdateChannel(v, NULL, false, false, true);
             gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
             gFlagResetVfos    = true;
             return;
 
-        case MENU_RESET:
-            SETTINGS_FactoryReset(gSubMenuSelection);
-            return;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_350TX:
-            gSetting_350TX = gSubMenuSelection;
-            break;
-#endif
-
-        case MENU_F_LOCK: {
-            if(gSubMenuSelection == F_LOCK_NONE) { // select 10 times to enable
-                gUnlockAllTxConfCnt++;
-#ifdef ENABLE_FEAT_F4HWN
-                if(gUnlockAllTxConfCnt < 3)
-#else
-                if(gUnlockAllTxConfCnt < 10)
-#endif
-                    return;
-            }
-            else
-                gUnlockAllTxConfCnt = 0;
-
-            gSetting_F_LOCK = gSubMenuSelection;
-
-            #ifdef ENABLE_FEAT_F4HWN
-            if(gSetting_F_LOCK == F_LOCK_ALL) {
-                SETTINGS_ResetTxLock();
-            }
-            #endif
-            break;
-        }
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_200TX:
-            gSetting_200TX = gSubMenuSelection;
+        // ---- settings that do something at once ----
+        case MENU_SQL:
+            gVfoConfigureMode = VFO_CONFIGURE;
             break;
 
-        case MENU_500TX:
-            gSetting_500TX = gSubMenuSelection;
-            break;
-#endif
-        case MENU_350EN:
-            gSetting_350EN       = gSubMenuSelection;
-            gVfoConfigureMode    = VFO_CONFIGURE_RELOAD;
-            gFlagResetVfos       = true;
-            break;
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCREN:
-            gSetting_ScrambleEnable = gSubMenuSelection;
-            gFlagReconfigureVfos    = true;
-            break;
-#endif
-
-        #ifdef ENABLE_F_CAL_MENU
-            case MENU_F_CALI:
-                writeXtalFreqCal(gSubMenuSelection, true);
-                return;
-        #endif
-
-        case MENU_BATCAL:
-        {                                                                // voltages are averages between discharge curves of 1600 and 2200 mAh
-            // gBatteryCalibration[0] = (520ul * gSubMenuSelection) / 760;  // 5.20V empty, blinking above this value, reduced functionality below
-            // gBatteryCalibration[1] = (689ul * gSubMenuSelection) / 760;  // 6.89V,  ~5%, 1 bars above this value
-            // gBatteryCalibration[2] = (724ul * gSubMenuSelection) / 760;  // 7.24V, ~17%, 2 bars above this value
-            gBatteryCalibration[3] =          gSubMenuSelection;         // 7.6V,  ~29%, 3 bars above this value
-            // gBatteryCalibration[4] = (771ul * gSubMenuSelection) / 760;  // 7.71V, ~65%, 4 bars above this value
-            // gBatteryCalibration[5] = 2300;
-            SETTINGS_SaveBatteryCalibration(gBatteryCalibration);
-            return;
-        }
-
-        case MENU_BATTYP:
-            gEeprom.BATTERY_TYPE = gSubMenuSelection;
+        case MENU_ARS:
+            gEeprom.EXTRA     = (gEeprom.EXTRA & ~EXTRA_NO_ARS) | (v ? 0 : EXTRA_NO_ARS);
+            gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
+            gFlagResetVfos    = true;
             break;
 
-        case MENU_F1SHRT ... MENU_KEYS_LAST:
-            gEeprom.KEYS[UI_MENU_GetCurrentMenuId() - MENU_F1SHRT] = gSubMenu_SIDEFUNCTIONS[gSubMenuSelection].id;
+        case MENU_LAMP:
+            gEeprom.EXTRA = (gEeprom.EXTRA & ~EXTRA_NO_LAMP) | (v ? 0 : EXTRA_NO_LAMP);
             break;
 
-#ifdef ENABLE_FEAT_F4HWN_SLEEP 
-        case MENU_SET_OFF:
-            gSetting_set_off = gSubMenuSelection;
+        case MENU_TIME:
+            gEeprom.EXTRA = (gEeprom.EXTRA & ~EXTRA_TIME) | v << 1;
             break;
-#endif
 
-#ifdef ENABLE_FEAT_F4HWN
+        case MENU_SAVE:
+            gEeprom.BATTERY_SAVE = v * 4;
+            break;
+
+        case MENU_VOX:
+            gEeprom.VOX_SWITCH = v != 0;
+            if (v)
+                gEeprom.VOX_LEVEL = v - 1;
+            [[fallthrough]];
+        case MENU_MIC:
+            SETTINGS_LoadCalibration();
+            [[fallthrough]];
+        case MENU_NOAA_S:
+            gFlagReconfigureVfos = true;
+            gUpdateStatus        = true;
+            break;
+
+        case MENU_ABR:
+            gBackLight = false;
+            break;
+
+        case MENU_ABR_MIN:
+            gEeprom.BACKLIGHT_MAX = MAX(v + 1, gEeprom.BACKLIGHT_MAX);
+            break;
+
+        case MENU_ABR_MAX:
+            gEeprom.BACKLIGHT_MIN = MIN(v - 1, gEeprom.BACKLIGHT_MIN);
+            break;
+
+        case MENU_TDR:
+            gDW = gEeprom.DUAL_WATCH       = (gEeprom.TX_VFO + 1) * (v & 1);
+            gCB = gEeprom.CROSS_BAND_RX_TX = (gEeprom.TX_VFO + 1) * (v >> 1);
+            gSaveRxMode          = true;
+            gFlagReconfigureVfos = true;
+            gUpdateStatus        = true;
+            break;
+
+        case MENU_AUTOLK:
+            gKeyLockCountdown = v * 30; // 15 seconds step
+            break;
+
+        case MENU_S_LIST:
+            gRequestDisplayScreen = DISPLAY_MAIN;
+            gPttWasReleased       = true;     // the key that is still down does nothing there
+            break;
+
+        case MENU_1_CALL:
+            gEeprom.CHAN_1_CALL = v;
+            break;
+
+        case MENU_SET_INV:
+            ST7565_ContrastAndInv();
+            break;
+
+        case MENU_SET_PTT:
+            gSetting_set_ptt_session = v; // Special for action
+            break;
+
         case MENU_SET_PWR:
-            gSetting_set_pwr = gSubMenuSelection;
             gRequestSaveChannel = 1;
             break;
-        case MENU_SET_PTT:
-            gSetting_set_ptt = gSubMenuSelection;
-            gSetting_set_ptt_session = gSetting_set_ptt; // Special for action
+
+        case MENU_SET_NFM:
+            RADIO_SetTxParameters();
+            RADIO_SetupRegisters(true);
             break;
-        case MENU_SET_TOT:
-            gSetting_set_tot = gSubMenuSelection;
+
+        case MENU_KEYS ... MENU_KEYS_LAST:
+            gEeprom.KEYS[id - MENU_KEYS] = gSubMenu_SIDEFUNCTIONS[v].id;
             break;
-        case MENU_SET_EOT:
-            gSetting_set_eot = gSubMenuSelection;
+
+        // ---- hidden ----
+        case MENU_F_LOCK:
+            if (v == F_LOCK_NONE) {     // has to be chosen three times
+                if (++gUnlockAllTxConfCnt < 3)
+                    return;
+            } else
+                gUnlockAllTxConfCnt = 0;
+            gSetting_F_LOCK = v;
+            if (v == F_LOCK_ALL)
+                SETTINGS_ResetTxLock();
             break;
-#ifdef ENABLE_FEAT_F4HWN_CTR
-        case MENU_SET_CTR:
-            gSetting_set_ctr = gSubMenuSelection;
+
+        case MENU_350EN:
+            gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
+            gFlagResetVfos    = true;
             break;
-#endif
-        case MENU_SET_INV:
-            gSetting_set_inv = gSubMenuSelection;
-            break;
-        case MENU_SET_LCK:
-            gSetting_set_lck = gSubMenuSelection;
-            break;
-        case MENU_SET_MET:
-            gSetting_set_met = gSubMenuSelection;
-            break;
-        case MENU_SET_GUI:
-            gSetting_set_gui = gSubMenuSelection;
-            break;
-        #ifdef ENABLE_FEAT_F4HWN_NARROWER
-            case MENU_SET_NFM:
-                gSetting_set_nfm = gSubMenuSelection;
-                RADIO_SetTxParameters();
-                RADIO_SetupRegisters(true);
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_VOL
-            case MENU_SET_VOL:
-                gEeprom.VOLUME_GAIN = gSubMenuSelection;
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-            case MENU_SET_KEY:
-                gEeprom.SET_KEY = gSubMenuSelection;
-                break;
-        #endif
-        case MENU_SET_TMR:
-            gSetting_set_tmr = gSubMenuSelection;
-            break;
-        case MENU_TX_LOCK:
-            gTxVfo->TX_LOCK = gSubMenuSelection;
-            gRequestSaveChannel       = 1;
+
+        case MENU_BATCAL:
+            gBatteryCalibration[3] = v;
+            SETTINGS_SaveBatteryCalibration(gBatteryCalibration);
             return;
-#endif
+
+        case MENU_RESET:
+            SETTINGS_FactoryReset(v);
+            return;
+
+        default:
+            if (!c || !c->var)
+                return;
     }
 
     gRequestSaveSettings = true;
@@ -981,423 +324,89 @@ static void MENU_ClampSelection(int8_t Direction)
 
 void MENU_ShowCurrentSetting(void)
 {
-    switch (UI_MENU_GetCurrentMenuId())
+    const uint8_t       id = UI_MENU_GetCurrentMenuId();
+    const MenuChoice_t *c  = UI_MENU_Choices(id);
+    int32_t             v  = c && c->var ? *c->var : 0;
+
+    switch (id)
     {
-        case MENU_SQL:
-            gSubMenuSelection = gEeprom.SQUELCH_LEVEL;
-            break;
+        case MENU_STEP:    v = FREQUENCY_GetSortedIdxFromStepIdx(gTxVfo->STEP_SETTING); break;
+        case MENU_TXP:     v = gTxVfo->OUTPUT_POWER; break;
+        case MENU_SFT_D:   v = gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION; break;
+        case MENU_OFFSET:  v = gTxVfo->TX_OFFSET_FREQUENCY; break;
+        case MENU_W_N:     v = gTxVfo->CHANNEL_BANDWIDTH; break;
+        case MENU_AM:      v = gTxVfo->Modulation; break;
+        case MENU_BCL:     v = gTxVfo->BUSY_CHANNEL_LOCK; break;
+        case MENU_TX_LOCK: v = gTxVfo->TX_LOCK; break;
 
-        case MENU_STEP:
-            gSubMenuSelection = FREQUENCY_GetSortedIdxFromStepIdx(gTxVfo->STEP_SETTING);
-            break;
-
-        case MENU_TXP:
-            gSubMenuSelection = gTxVfo->OUTPUT_POWER;
-            break;
-
-        case MENU_RESET:
-            gSubMenuSelection = 0;
-            break;
-
-        case MENU_R_DCS:
-        case MENU_R_CTCS:
-        {
-            DCS_CodeType_t type = gTxVfo->freq_config_RX.CodeType;
-            uint8_t code = gTxVfo->freq_config_RX.Code;
-            int menuid = UI_MENU_GetCurrentMenuId();
-
-            if(gScanUseCssResult) {
+        case MENU_R_TONE:
+        case MENU_T_TONE: {
+            const FREQ_Config_t *p = id == MENU_R_TONE ? &gTxVfo->freq_config_RX : &gTxVfo->freq_config_TX;
+            DCS_CodeType_t type = p->CodeType;
+            uint8_t        code = p->Code;
+            if (gScanUseCssResult) {
                 gScanUseCssResult = false;
                 type = gScanCssResultType;
                 code = gScanCssResultCode;
             }
-            if((menuid==MENU_R_CTCS) ^ (type==CODE_TYPE_CONTINUOUS_TONE)) { //not the same type
-                gSubMenuSelection = 0;
-                break;
-            }
-
-            switch (type) {
-                case CODE_TYPE_CONTINUOUS_TONE:
-                case CODE_TYPE_DIGITAL:
-                    gSubMenuSelection = code + 1;
-                    break;
-                case CODE_TYPE_REVERSE_DIGITAL:
-                    gSubMenuSelection = code + 105;
-                    break;
-                default:
-                    gSubMenuSelection = 0;
-                    break;
-            }
-        break;
+            v = type == CODE_TYPE_OFF ? 0 : code + (type == CODE_TYPE_CONTINUOUS_TONE ? 1 : type == CODE_TYPE_DIGITAL ? 51 : 155);
+            break;
         }
 
-        case MENU_T_DCS:
-            switch (gTxVfo->freq_config_TX.CodeType)
-            {
-                case CODE_TYPE_DIGITAL:
-                    gSubMenuSelection = gTxVfo->freq_config_TX.Code + 1;
-                    break;
-                case CODE_TYPE_REVERSE_DIGITAL:
-                    gSubMenuSelection = gTxVfo->freq_config_TX.Code + 105;
-                    break;
-                default:
-                    gSubMenuSelection = 0;
-                    break;
-            }
+        case MENU_IN_ZONES:
+            v = gTxVfo->SCANLIST1_PARTICIPATION | gTxVfo->SCANLIST2_PARTICIPATION << 1 | gTxVfo->SCANLIST3_PARTICIPATION << 2;
             break;
 
-        case MENU_T_CTCS:
-            gSubMenuSelection = (gTxVfo->freq_config_TX.CodeType == CODE_TYPE_CONTINUOUS_TONE) ? gTxVfo->freq_config_TX.Code + 1 : 0;
-            break;
-
-        case MENU_SFT_D:
-            gSubMenuSelection = gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION;
-            break;
-
-        case MENU_OFFSET:
-            gSubMenuSelection = gTxVfo->TX_OFFSET_FREQUENCY;
-            break;
-
-        case MENU_W_N:
-            gSubMenuSelection = gTxVfo->CHANNEL_BANDWIDTH;
-            break;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCR:
-            gSubMenuSelection = gTxVfo->SCRAMBLING_TYPE;
-            break;
-#endif
-
-        case MENU_BCL:
-            gSubMenuSelection = gTxVfo->BUSY_CHANNEL_LOCK;
-            break;
-
-        case MENU_MEM_CH:
-            #if 0
-                gSubMenuSelection = gEeprom.MrChannel[0];
-            #else
-                gSubMenuSelection = gEeprom.MrChannel[gEeprom.TX_VFO];
-            #endif
+        case MENU_MEM_CH:       // the first free one
+            while (v < MR_CHANNEL_LAST && RADIO_CheckValidChannel(v, false, 0))
+                v++;
             break;
 
         case MENU_MEM_NAME:
-            gSubMenuSelection = gEeprom.MrChannel[gEeprom.TX_VFO];
-            break;
-
-        case MENU_SAVE:
-            gSubMenuSelection = gEeprom.BATTERY_SAVE;
-            break;
-
-#ifdef ENABLE_VOX
-        case MENU_VOX:
-            gSubMenuSelection = gEeprom.VOX_SWITCH ? gEeprom.VOX_LEVEL + 1 : 0;
-            break;
-#endif
-
-        case MENU_ABR:
-            #ifdef ENABLE_FEAT_F4HWN
-                if(gBackLight)
-                {
-                    gSubMenuSelection = gBacklightTimeOriginal;
-                }
-                else
-                {
-                    gSubMenuSelection = gEeprom.BACKLIGHT_TIME;
-                }
-            #else
-                gSubMenuSelection = gEeprom.BACKLIGHT_TIME;
-            #endif
-            break;
-
-        case MENU_ABR_MIN:
-            gSubMenuSelection = gEeprom.BACKLIGHT_MIN;
-            break;
-
-        case MENU_ABR_MAX:
-            gSubMenuSelection = gEeprom.BACKLIGHT_MAX;
-            break;
-
-        case MENU_ABR_ON_TX_RX:
-            gSubMenuSelection = gSetting_backlight_on_tx_rx;
-            break;
-
-        case MENU_TDR:
-            gSubMenuSelection = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) + (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) * 2;
-            break;
-
-        case MENU_BEEP:
-            gSubMenuSelection = gEeprom.BEEP_CONTROL;
-            break;
-
-        case MENU_TOT:
-            gSubMenuSelection = gEeprom.TX_TIMEOUT_TIMER;
-            break;
-
-#ifdef ENABLE_VOICE
-        case MENU_VOICE:
-            gSubMenuSelection = gEeprom.VOICE_PROMPT;
-            break;
-#endif
-
-        case MENU_SC_REV:
-            gSubMenuSelection = gEeprom.SCAN_RESUME_MODE;
-            break;
-
-        case MENU_MDF:
-            gSubMenuSelection = gEeprom.CHANNEL_DISPLAY_MODE;
-            break;
-
-        case MENU_AUTOLK:
-            gSubMenuSelection = gEeprom.AUTO_KEYPAD_LOCK;
-            break;
-
-        case MENU_S_ADD1:
-            gSubMenuSelection = gTxVfo->SCANLIST1_PARTICIPATION;
-            break;
-
-        case MENU_S_ADD2:
-            gSubMenuSelection = gTxVfo->SCANLIST2_PARTICIPATION;
-            break;
-
-        case MENU_S_ADD3:
-            gSubMenuSelection = gTxVfo->SCANLIST3_PARTICIPATION;
-            break;
-
-        case MENU_STE:
-            gSubMenuSelection = gEeprom.TAIL_TONE_ELIMINATION;
-            break;
-
-        case MENU_RP_STE:
-            gSubMenuSelection = gEeprom.REPEATER_TAIL_TONE_ELIMINATION;
-            break;
-
-        case MENU_MIC:
-            gSubMenuSelection = gEeprom.MIC_SENSITIVITY;
-            break;
-
-#ifdef ENABLE_AUDIO_BAR
-        case MENU_MIC_BAR:
-            gSubMenuSelection = gSetting_mic_bar;
-            break;
-#endif
-
-        case MENU_COMPAND:
-            gSubMenuSelection = gTxVfo->Compander;
-            return;
-
-        case MENU_1_CALL:
-            gSubMenuSelection = gEeprom.CHAN_1_CALL;
-            break;
-
-        case MENU_S_LIST:
-            gSubMenuSelection = ZONE(gEeprom.SCAN_LIST_DEFAULT);
-            break;
-
-        case MENU_SLIST1:
-        case MENU_SLIST2:
-        case MENU_SLIST3:
-            gSubMenuSelection = RADIO_FindNextChannel(0, 1, true, UI_MENU_GetCurrentMenuId() - MENU_SLIST1 + 1);
-            break;
-
-        #ifdef ENABLE_ALARM
-            case MENU_AL_MOD:
-                gSubMenuSelection = gEeprom.ALARM_MODE;
-                break;
-        #endif
-
-        case MENU_D_ST:
-            gSubMenuSelection = gEeprom.DTMF_SIDE_TONE;
-            break;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_RSP:
-            gSubMenuSelection = gEeprom.DTMF_DECODE_RESPONSE;
-            break;
-
-        case MENU_D_HOLD:
-            gSubMenuSelection = gEeprom.DTMF_auto_reset_time;
-            break;
-#endif
-        case MENU_D_PRE:
-            gSubMenuSelection = gEeprom.DTMF_PRELOAD_TIME / 10;
-            break;
-
-        case MENU_PTT_ID:
-            gSubMenuSelection = gTxVfo->DTMF_PTT_ID_TX_MODE;
-            break;
-
-        case MENU_BAT_TXT:
-            gSubMenuSelection = gSetting_battery_text;
-            return;
-
-#ifdef ENABLE_DTMF_CALLING
-        case MENU_D_DCD:
-            gSubMenuSelection = gTxVfo->DTMF_DECODING_ENABLE;
-            break;
-
-        case MENU_D_LIST:
-            gSubMenuSelection = gDTMF_chosen_contact + 1;
-            break;
-#endif
-        case MENU_D_LIVE_DEC:
-            gSubMenuSelection = gSetting_live_DTMF_decoder;
-            break;
-
-        case MENU_PONMSG:
-            gSubMenuSelection = gEeprom.POWER_ON_DISPLAY_MODE;
-            break;
-
-        case MENU_ROGER:
-            gSubMenuSelection = gEeprom.ROGER;
-            break;
-
-        case MENU_AM:
-            gSubMenuSelection = gTxVfo->Modulation;
-            break;
-
-#ifndef ENABLE_FEAT_F4HWN
-    #ifdef ENABLE_AM_FIX
-            case MENU_AM_FIX:
-                gSubMenuSelection = gSetting_AM_fix;
-                break;
-    #endif
-#endif
-                
-        #ifdef ENABLE_NOAA
-            case MENU_NOAA_S:
-                gSubMenuSelection = gEeprom.NOAA_AUTO_SCAN;
-                break;
-        #endif
-
         case MENU_DEL_CH:
-            #if 0
-                gSubMenuSelection = RADIO_FindNextChannel(gEeprom.MrChannel[0], 1, false, 1);
-            #else
-                gSubMenuSelection = RADIO_FindNextChannel(gEeprom.MrChannel[gEeprom.TX_VFO], 1, false, 1);
-            #endif
+            v = RADIO_FindNextChannel(gEeprom.MrChannel[gEeprom.TX_VFO], 1, false, 0);
             break;
 
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_350TX:
-            gSubMenuSelection = gSetting_350TX;
-            break;
-#endif
-
-        case MENU_F_LOCK:
-            gSubMenuSelection = gSetting_F_LOCK;
-            break;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_200TX:
-            gSubMenuSelection = gSetting_200TX;
-            break;
-
-        case MENU_500TX:
-            gSubMenuSelection = gSetting_500TX;
+        case MENU_1_CALL: v = gEeprom.CHAN_1_CALL; break;
+        case MENU_ARS:    v = !(gEeprom.EXTRA & EXTRA_NO_ARS); break;
+        case MENU_LAMP:   v = !(gEeprom.EXTRA & EXTRA_NO_LAMP); break;
+        case MENU_TIME:   v = (gEeprom.EXTRA & EXTRA_TIME) >> 1; break;
+        case MENU_SAVE:   v = gEeprom.BATTERY_SAVE != 0; break;
+        case MENU_VOX:    v = gEeprom.VOX_SWITCH ? gEeprom.VOX_LEVEL + 1 : 0; break;
+        case MENU_TDR:    v = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) + (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) * 2; break;
+        case MENU_F_LOCK: v = gSetting_F_LOCK; break;
+        case MENU_BATCAL: v = gBatteryCalibration[3]; break;
+        case MENU_ABR:
+            if (gBackLight)
+                v = gBacklightTimeOriginal;
             break;
 
-#endif
-        case MENU_350EN:
-            gSubMenuSelection = gSetting_350EN;
+        case MENU_KEYS ... MENU_KEYS_LAST:
+            for (int i = 0; i < gSubMenu_SIDEFUNCTIONS_size; i++)
+                if (gSubMenu_SIDEFUNCTIONS[i].id == gEeprom.KEYS[id - MENU_KEYS])
+                    v = i;
             break;
-
-#ifndef ENABLE_FEAT_F4HWN
-        case MENU_SCREN:
-            gSubMenuSelection = gSetting_ScrambleEnable;
-            break;
-#endif
-
-        #ifdef ENABLE_F_CAL_MENU
-            case MENU_F_CALI:
-                gSubMenuSelection = gEeprom.BK4819_XTAL_FREQ_LOW;
-                break;
-        #endif
-
-        case MENU_BATCAL:
-            gSubMenuSelection = gBatteryCalibration[3];
-            break;
-
-        case MENU_BATTYP:
-            gSubMenuSelection = gEeprom.BATTERY_TYPE;
-            break;
-
-        case MENU_F1SHRT ... MENU_KEYS_LAST:
-        {
-            const uint8_t id = gEeprom.KEYS[UI_MENU_GetCurrentMenuId() - MENU_F1SHRT];
-            gSubMenuSelection = 0;
-
-            for(int i = 0; i < gSubMenu_SIDEFUNCTIONS_size; i++) {
-                if(gSubMenu_SIDEFUNCTIONS[i].id==id) {
-                    gSubMenuSelection = i;
-                    break;
-                }
-
-            }
-            break;
-        }
-
-#ifdef ENABLE_FEAT_F4HWN_SLEEP 
-        case MENU_SET_OFF:
-            gSubMenuSelection = gSetting_set_off;
-            break;
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN
-        case MENU_SET_PWR:
-            gSubMenuSelection = gSetting_set_pwr;
-            break;
-        case MENU_SET_PTT:
-            gSubMenuSelection = gSetting_set_ptt_session;
-            break;
-        case MENU_SET_TOT:
-            gSubMenuSelection = gSetting_set_tot;
-            break;
-        case MENU_SET_EOT:
-            gSubMenuSelection = gSetting_set_eot;
-            break;
-#ifdef ENABLE_FEAT_F4HWN_CTR
-        case MENU_SET_CTR:
-            gSubMenuSelection = gSetting_set_ctr;
-            break;
-#endif
-        case MENU_SET_INV:
-            gSubMenuSelection = gSetting_set_inv;
-            break;
-        case MENU_SET_LCK:
-            gSubMenuSelection = gSetting_set_lck;
-            break;
-        case MENU_SET_MET:
-            gSubMenuSelection = gSetting_set_met;
-            break;
-        case MENU_SET_GUI:
-            gSubMenuSelection = gSetting_set_gui;
-            break;
-        #ifdef ENABLE_FEAT_F4HWN_NARROWER
-            case MENU_SET_NFM:
-                gSubMenuSelection = gSetting_set_nfm;
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_VOL
-            case MENU_SET_VOL:
-                gSubMenuSelection = gEeprom.VOLUME_GAIN;
-                break;
-        #endif
-        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-            case MENU_SET_KEY:
-                gSubMenuSelection = gEeprom.SET_KEY;
-                break;
-        #endif
-        case MENU_SET_TMR:
-            gSubMenuSelection = gSetting_set_tmr;
-            break;
-        case MENU_TX_LOCK:
-            gSubMenuSelection = gTxVfo->TX_LOCK;
-            break;
-#endif
-
-        default:
-            return;
     }
+
+    if (c && c->vals) {     // the choice that comes closest
+        int best = 1000;
+        for (unsigned int i = 0, n = 0; i < c->n; i++) {
+            const int d = abs(c->vals[i] - v);
+            if (d < best) {
+                best = d;
+                n    = i;
+            }
+            gSubMenuSelection = n;
+        }
+        return;
+    }
+    gSubMenuSelection = v;
+}
+
+uint8_t MENU_Time(void)     // in half seconds. 0: it stays
+{
+    static const uint8_t t[8] = {40, 60, 120, 0, 20, 40, 40, 40};
+    return t[(gEeprom.EXTRA & EXTRA_TIME) >> 1];
 }
 
 static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
@@ -1483,15 +492,8 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
         if (gInputBoxIndex < 6)
         {   // invalid frequency
-            #ifdef ENABLE_VOICE
-                gAnotherVoiceID = (VOICE_ID_t)Key;
-            #endif
             return;
         }
-
-        #ifdef ENABLE_VOICE
-            gAnotherVoiceID = (VOICE_ID_t)Key;
-        #endif
 
         Frequency = StrToUL(INPUTBOX_GetAscii())*100;
         gSubMenuSelection = FREQUENCY_RoundToStep(Frequency, gTxVfo->StepFrequency);
@@ -1508,9 +510,6 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
         if (gInputBoxIndex < 3)
         {
-            #ifdef ENABLE_VOICE
-                gAnotherVoiceID   = (VOICE_ID_t)Key;
-            #endif
             gRequestDisplayScreen = DISPLAY_MENU;
             return;
         }
@@ -1521,9 +520,6 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
         if (IS_MR_CHANNEL(Value))
         {
-            #ifdef ENABLE_VOICE
-                gAnotherVoiceID = (VOICE_ID_t)Key;
-            #endif
             gSubMenuSelection = Value;
             return;
         }
@@ -1594,9 +590,6 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
                 gInputBoxIndex      = 0;
                 gFlagRefreshSetting = true;
 
-                #ifdef ENABLE_VOICE
-                    gAnotherVoiceID = VOICE_ID_CANCEL;
-                #endif
             }
             else
                 gInputBox[--gInputBoxIndex] = 10;
@@ -1606,10 +599,6 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
             gRequestDisplayScreen = DISPLAY_MENU;
             return;
         }
-
-        #ifdef ENABLE_VOICE
-            gAnotherVoiceID = VOICE_ID_CANCEL;
-        #endif
 
         gRequestDisplayScreen = DISPLAY_MAIN;
 
@@ -1621,10 +610,6 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
     else
     {
         MENU_StopCssScan();
-
-        #ifdef ENABLE_VOICE
-            gAnotherVoiceID   = VOICE_ID_SCANNING_STOP;
-        #endif
 
         gRequestDisplayScreen = DISPLAY_MENU;
     }
@@ -1642,22 +627,17 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
     if (!gIsInSubMenu)
     {
-        #ifdef ENABLE_VOICE
-            if (UI_MENU_GetCurrentMenuId() != MENU_SCR)
-                gAnotherVoiceID = MenuList[gMenuCursor].voice_id;
-        #endif
-        if (UI_MENU_GetCurrentMenuId() == MENU_UPCODE 
-            || UI_MENU_GetCurrentMenuId() == MENU_DWCODE 
-#ifdef ENABLE_DTMF_CALLING 
-            || UI_MENU_GetCurrentMenuId() == MENU_ANI_ID
-#endif
-            )
+        if (UI_MENU_GetCurrentMenuId() == MENU_VOL)
             return;
-        #if 1
+        if (UI_MENU_GetCurrentMenuId() == MENU_MORE) {
+            UI_MENU_Count(true);
+            gMenuCursor++;
+            gFlagRefreshSetting = true;
+            return;
+        }
             if (UI_MENU_GetCurrentMenuId() == MENU_DEL_CH || UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME)
                 if (!RADIO_CheckValidChannel(gSubMenuSelection, false, 0))
                     return;  // invalid channel
-        #endif
 
         gAskForConfirmation = 0;
         gIsInSubMenu        = true;
@@ -1731,18 +711,10 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
                     if (UI_MENU_GetCurrentMenuId() == MENU_RESET)
                     {
-                        #ifdef ENABLE_VOICE
-                            AUDIO_SetVoiceID(0, VOICE_ID_CONFIRM);
-                            AUDIO_PlaySingleVoice(true);
-                        #endif
 
                         MENU_AcceptSetting();
 
-                        #if defined(ENABLE_OVERLAY)
-                            overlay_FLASH_RebootToBootloader();
-                        #else
                             NVIC_SystemReset();
-                        #endif
                     }
 
                     gFlagAcceptSetting  = true;
@@ -1758,13 +730,6 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
     }
 
     SCANNER_Stop();
-
-    #ifdef ENABLE_VOICE
-        if (UI_MENU_GetCurrentMenuId() == MENU_SCR)
-            gAnotherVoiceID = (gSubMenuSelection == 0) ? VOICE_ID_SCRAMBLER_OFF : VOICE_ID_SCRAMBLER_ON;
-        else
-            gAnotherVoiceID = VOICE_ID_CONFIRM;
-    #endif
 
     gInputBoxIndex = 0;
 }
@@ -1797,13 +762,9 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
 
     RADIO_SelectVfos();
 
-    #ifdef ENABLE_NOAA
         if (!IS_NOAA_CHANNEL(gRxVfo->CHANNEL_SAVE) && gRxVfo->Modulation == MODULATION_FM)
-    #else
-        if (gRxVfo->Modulation ==  MODULATION_FM)
-    #endif
     {
-        if ((UI_MENU_GetCurrentMenuId() == MENU_R_CTCS || UI_MENU_GetCurrentMenuId() == MENU_R_DCS) && gIsInSubMenu)
+        if (UI_MENU_GetCurrentMenuId() == MENU_R_TONE && gIsInSubMenu)
         {   // scan CTCSS or DCS to find the tone/code of the incoming signal
             if (!SCANNER_IsScanning())
                 MENU_StartCssScan();
@@ -1820,9 +781,7 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
 
 static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 {
-    uint8_t VFO;
     uint8_t Channel;
-    bool    bCheckScanList;
 
     if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME && gIsInSubMenu && edit_index >= 0)
     {   // change the character
@@ -1898,27 +857,11 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
         return;
     }
 
-    VFO = 0;
-
     switch (UI_MENU_GetCurrentMenuId())
     {
         case MENU_DEL_CH:
         case MENU_1_CALL:
         case MENU_MEM_NAME:
-            bCheckScanList = false;
-            break;
-
-        case MENU_SLIST3:
-            bCheckScanList = true;
-            VFO = 3;
-            break;
-        case MENU_SLIST2:
-            bCheckScanList = true;
-            VFO = 2;
-            break;
-        case MENU_SLIST1:
-            bCheckScanList = true;
-            VFO = 1;
             break;
 
         default:
@@ -1927,7 +870,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
             return;
     }
 
-    Channel = RADIO_FindNextChannel(gSubMenuSelection + Direction, Direction, bCheckScanList, VFO);
+    Channel = RADIO_FindNextChannel(gSubMenuSelection + Direction, Direction, false, 0);
     if (Channel != 0xFF)
         gSubMenuSelection = Channel;
 
@@ -1999,16 +942,13 @@ void MENU_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     if (gScreenToDisplay == DISPLAY_MENU)
     {
         if (UI_MENU_GetCurrentMenuId() == MENU_VOL ||
-            #ifdef ENABLE_F_CAL_MENU
-                UI_MENU_GetCurrentMenuId() == MENU_F_CALI ||
-            #endif
             UI_MENU_GetCurrentMenuId() == MENU_BATCAL)
         {
             gMenuCountdown = menu_timeout_long_500ms;
         }
         else
         {
-            gMenuCountdown = menu_timeout_500ms;
+            gMenuCountdown = MENU_Time();
         }
     }
 }

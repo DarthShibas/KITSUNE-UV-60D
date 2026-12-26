@@ -20,9 +20,7 @@
 
 #include "am_fix.h"
 #include "app/dtmf.h"
-#ifdef ENABLE_FMRADIO
     #include "app/fm.h"
-#endif
 #include "audio.h"
 #include "bsp/dp32g030/gpio.h"
 #include "dcs.h"
@@ -49,10 +47,6 @@ const char gModulationStr[MODULATION_UKNOWN][4] = {
     [MODULATION_AM]="AM",
     [MODULATION_USB]="USB",
 
-#ifdef ENABLE_BYP_RAW_DEMODULATORS
-    [MODULATION_BYP]="BYP",
-    [MODULATION_RAW]="RAW"
-#endif
 };
 
 bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList)
@@ -103,13 +97,7 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
         return false;
     }
 
-    if (scanList == 0 || scanList == 4)     // these have no channels that come first
-        return true;
-    
-    const uint8_t PriorityCh1 = gEeprom.SCANLIST_PRIORITY_CH1[scanList - 1];
-    const uint8_t PriorityCh2 = gEeprom.SCANLIST_PRIORITY_CH2[scanList - 1];
-
-    return PriorityCh1 != channel && PriorityCh2 != channel;
+    return true;
 }
 
 uint8_t RADIO_FindNextChannel(uint8_t Channel, int8_t Direction, bool bCheckScanList, uint8_t VFO)
@@ -152,17 +140,16 @@ void RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t
     pInfo->SCANLIST1_PARTICIPATION  = false;
     pInfo->SCANLIST2_PARTICIPATION  = false;
     pInfo->SCANLIST3_PARTICIPATION  = false;
-    pInfo->STEP_SETTING             = STEP_12_5kHz;
+    pInfo->STEP_SETTING             = Frequency >= 30000000 ? STEP_12_5kHz : Frequency >= 10800000 && Frequency < 13700000 ? STEP_25kHz : STEP_5kHz;
     pInfo->StepFrequency            = gStepFrequencyTable[pInfo->STEP_SETTING];
     pInfo->CHANNEL_SAVE             = ChannelSave;
     pInfo->FrequencyReverse         = false;
     pInfo->TX_LOCK                  = true;
-    pInfo->OUTPUT_POWER             = OUTPUT_POWER_LOW1;
+    pInfo->OUTPUT_POWER             = OUTPUT_POWER_LOW5;
     pInfo->freq_config_RX.Frequency = Frequency;
     pInfo->freq_config_TX.Frequency = Frequency;
     pInfo->pRX                      = &pInfo->freq_config_RX;
     pInfo->pTX                      = &pInfo->freq_config_TX;
-    pInfo->Compander                = 0;  // off
 
     if (ChannelSave == (FREQ_CHANNEL_FIRST + BAND2_108MHz))
         pInfo->Modulation = MODULATION_AM;
@@ -206,7 +193,6 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
     uint8_t channel = gEeprom.ScreenChannel[VFO];
 
     if (IS_VALID_CHANNEL(channel)) {
-#ifdef ENABLE_NOAA
         if (IS_NOAA_CHANNEL(channel))
         {
             RADIO_InitInfo(pVfo, gEeprom.ScreenChannel[VFO], NoaaFrequencyTable[channel - NOAA_CHANNEL_FIRST]);
@@ -219,7 +205,6 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             gUpdateStatus = true;
             return;
         }
-#endif
 
         if (IS_MR_CHANNEL(channel)) {
             channel = RADIO_FindNextChannel(channel, RADIO_CHANNEL_UP, false, VFO);
@@ -306,13 +291,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         pVfo->StepFrequency = gStepFrequencyTable[tmp];
 
         tmp = data[7];
-#ifndef ENABLE_FEAT_F4HWN
-        if (tmp > (ARRAY_SIZE(gSubMenu_SCRAMBLER) - 1))
-            tmp = 0;
-        pVfo->SCRAMBLING_TYPE = tmp;
-#else
         pVfo->SCRAMBLING_TYPE = 0;
-#endif
 
         pVfo->freq_config_RX.CodeType = (data[2] >> 0) & 0x0F;
         pVfo->freq_config_TX.CodeType = (data[2] >> 4) & 0x0F;
@@ -365,7 +344,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         {
             pVfo->FrequencyReverse  = false;
             pVfo->CHANNEL_BANDWIDTH = BK4819_FILTER_BW_WIDE;
-            pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW1;
+            pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW5;
             pVfo->BUSY_CHANNEL_LOCK = false;
             pVfo->TX_LOCK = true;
         }
@@ -384,18 +363,9 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 
         if (data[5] == 0xFF)
         {
-#ifdef ENABLE_DTMF_CALLING
-            pVfo->DTMF_DECODING_ENABLE = false;
-#endif
-            pVfo->DTMF_PTT_ID_TX_MODE  = PTT_ID_OFF;
         }
         else
         {
-#ifdef ENABLE_DTMF_CALLING
-            pVfo->DTMF_DECODING_ENABLE = ((data[5] >> 0) & 1u) ? true : false;
-#endif
-            uint8_t pttId = ((data[5] >> 1) & 7u);
-            pVfo->DTMF_PTT_ID_TX_MODE  = pttId < ARRAY_SIZE(gSubMenu_PTT_ID) ? pttId : PTT_ID_OFF;
         }
 
         // ***************
@@ -427,15 +397,11 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         frequency = frequencyBandTable[band].lower;
     else if (frequency > frequencyBandTable[band].upper)
         frequency = frequencyBandTable[band].upper;
-    else if (channel >= FREQ_CHANNEL_FIRST)
-        frequency = FREQUENCY_RoundToStep(frequency, pVfo->StepFrequency);
 
     pVfo->freq_config_RX.Frequency = frequency;
 
     if (frequency >= frequencyBandTable[BAND2_108MHz].upper && frequency < frequencyBandTable[BAND2_108MHz].upper)
         pVfo->TX_OFFSET_FREQUENCY_DIRECTION = TX_OFFSET_FREQUENCY_DIRECTION_OFF;
-    else if (!IS_MR_CHANNEL(channel))
-        pVfo->TX_OFFSET_FREQUENCY = FREQUENCY_RoundToStep(pVfo->TX_OFFSET_FREQUENCY, pVfo->StepFrequency);
 
     RADIO_ApplyOffset(pVfo);
 
@@ -462,26 +428,11 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             pConfig->Frequency = 43300000;
     }
 
-    pVfo->Compander = att.compander;
-
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-    if(gRemoveOffset)
-    {
-        pVfo->pTX = &pVfo->freq_config_RX;
-    }
-
-    if(gPowerHigh)
-    {
-        pVfo->OUTPUT_POWER = OUTPUT_POWER_HIGH;
-    }
-    #endif
-
     RADIO_ConfigureSquelchAndOutputPower(pVfo);
 }
 
 void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 {
-
 
     // *******************************
     // squelch
@@ -511,7 +462,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 
         EEPROM_ReadBuffer(Base + 0x40, &pInfo->SquelchCloseGlitchThresh, 1);  //  90    90
         EEPROM_ReadBuffer(Base + 0x50, &pInfo->SquelchOpenGlitchThresh,  1);  // 100   100
-
 
         uint16_t noise_open   = pInfo->SquelchOpenNoiseThresh;
         uint16_t noise_close  = pInfo->SquelchCloseNoiseThresh;
@@ -591,7 +541,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 
     EEPROM_ReadBuffer(0x1ED0 + (Band * 16) + (Op * 3), Txp, 3);
 
-#ifdef ENABLE_FEAT_F4HWN
     // make low and mid even lower
     // and use calibration values 
     // be aware with toxic fucking closed firmwares
@@ -649,21 +598,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
         }
         // high power: exactly what the factory calibrated
     }
-#else
-    #ifdef ENABLE_REDUCE_LOW_MID_TX_POWER
-        // make low and mid even lower
-        if (pInfo->OUTPUT_POWER == OUTPUT_POWER_LOW) {
-            Txp[0] /= 5;
-            Txp[1] /= 5;
-            Txp[2] /= 5;
-        }
-        else if (pInfo->OUTPUT_POWER == OUTPUT_POWER_MID){
-            Txp[0] /= 3;
-            Txp[1] /= 3;
-            Txp[2] /= 3;
-        }
-    #endif
-#endif
 
     pInfo->TXP_CalculatedSetting = FREQUENCY_CalculateOutputPower(
         Txp[0],
@@ -684,6 +618,18 @@ void RADIO_ApplyOffset(VFO_Info_t *pInfo)
     switch (pInfo->TX_OFFSET_FREQUENCY_DIRECTION)
     {
         case TX_OFFSET_FREQUENCY_DIRECTION_OFF:
+            if (IS_FREQ_CHANNEL(pInfo->CHANNEL_SAVE) && pInfo->Modulation == MODULATION_FM && !(gEeprom.EXTRA & EXTRA_NO_ARS)) {
+                // where US repeaters listen, by the ARRL band plan
+                const uint32_t k = Frequency / 10000;       // 100 kHz
+                if ((k >= 1451 && k < 1455) || (Frequency >= 14661000 && k < 1470))
+                    Frequency -= 60000;
+                else if ((k >= 1460 && k < 1464) || (k >= 1470 && k < 1474))
+                    Frequency += 60000;
+                else if (k >= 4420 && k < 4450)
+                    Frequency += 500000;
+                else if (k >= 4470 && k < 4500)
+                    Frequency -= 500000;
+            }
             break;
         case TX_OFFSET_FREQUENCY_DIRECTION_ADD:
             Frequency += pInfo->TX_OFFSET_FREQUENCY;
@@ -694,6 +640,15 @@ void RADIO_ApplyOffset(VFO_Info_t *pInfo)
     }
 
     pInfo->freq_config_TX.Frequency = Frequency;
+}
+
+void RADIO_KeepAutoShift(VFO_Info_t *pInfo)     // before the VFO becomes a channel: there the shift has to be set
+{
+    const int32_t d = pInfo->freq_config_TX.Frequency - pInfo->freq_config_RX.Frequency;
+    if (pInfo->TX_OFFSET_FREQUENCY_DIRECTION == TX_OFFSET_FREQUENCY_DIRECTION_OFF && d) {
+        pInfo->TX_OFFSET_FREQUENCY_DIRECTION = d > 0 ? TX_OFFSET_FREQUENCY_DIRECTION_ADD : TX_OFFSET_FREQUENCY_DIRECTION_SUB;
+        pInfo->TX_OFFSET_FREQUENCY           = d > 0 ? d : -d;
+    }
 }
 
 static void RADIO_SelectCurrentVfo(void)
@@ -720,12 +675,10 @@ void RADIO_SetupRegisters(bool switchToForeground)
 {
     BK4819_FilterBandwidth_t Bandwidth = gRxVfo->CHANNEL_BANDWIDTH;
 
-    #ifdef ENABLE_FEAT_F4HWN_NARROWER
         if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
         {
             Bandwidth = BK4819_FILTER_BW_NARROWER;
         }
-    #endif
 
     AUDIO_AudioPathOff();
 
@@ -741,12 +694,8 @@ void RADIO_SetupRegisters(bool switchToForeground)
         case BK4819_FILTER_BW_WIDE:
         case BK4819_FILTER_BW_NARROW:
         case BK4819_FILTER_BW_NARROWER:
-            #ifdef ENABLE_AM_FIX
 //              BK4819_SetFilterBandwidth(Bandwidth, gRxVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
                 BK4819_SetFilterBandwidth(Bandwidth, true);
-            #else
-                BK4819_SetFilterBandwidth(Bandwidth, false);
-            #endif
             break;
     }
 
@@ -771,14 +720,10 @@ void RADIO_SetupRegisters(bool switchToForeground)
     BK4819_WriteRegister(BK4819_REG_7D, 0xE940 | (gEeprom.MIC_SENSITIVITY_TUNING & 0x1f));
 
     uint32_t Frequency;
-    #ifdef ENABLE_NOAA
         if (!IS_NOAA_CHANNEL(gRxVfo->CHANNEL_SAVE) || !gIsNoaaMode)
             Frequency = gRxVfo->pRX->Frequency;
         else
             Frequency = NoaaFrequencyTable[gNoaaChannel];
-    #else
-        Frequency = gRxVfo->pRX->Frequency;
-    #endif
     BK4819_SetFrequency(Frequency);
 
     BK4819_SetupSquelch(
@@ -799,12 +744,9 @@ void RADIO_SetupRegisters(bool switchToForeground)
         (gEeprom.VOLUME_GAIN << 4) |     // AF Rx Gain-2
         (gEeprom.DAC_GAIN    << 0));     // AF DAC Gain (after Gain-1 and Gain-2)
 
-
     uint16_t InterruptMask = BK4819_REG_3F_SQUELCH_FOUND | BK4819_REG_3F_SQUELCH_LOST;
 
-    #ifdef ENABLE_NOAA
         if (!IS_NOAA_CHANNEL(gRxVfo->CHANNEL_SAVE))
-    #endif
     {
         if (gRxVfo->Modulation == MODULATION_FM)
         {   // FM
@@ -851,17 +793,9 @@ void RADIO_SetupRegisters(bool switchToForeground)
                     break;
             }
 
-#ifndef ENABLE_FEAT_F4HWN
-            if (gRxVfo->SCRAMBLING_TYPE > 0 && gSetting_ScrambleEnable)
-                BK4819_EnableScramble(gRxVfo->SCRAMBLING_TYPE - 1);
-            else
                 BK4819_DisableScramble();
-#else
-                BK4819_DisableScramble();
-#endif
         }
     }
-    #ifdef ENABLE_NOAA
         else
         {
             BK4819_SetCTCSSFrequency(2625);
@@ -871,31 +805,23 @@ void RADIO_SetupRegisters(bool switchToForeground)
                 | BK4819_REG_3F_SQUELCH_FOUND
                 | BK4819_REG_3F_SQUELCH_LOST;
         }
-    #endif
 
-#ifdef ENABLE_VOX
     if (gEeprom.VOX_SWITCH  && gCurrentVfo->Modulation == MODULATION_FM
-#ifdef ENABLE_NOAA
         && !IS_NOAA_CHANNEL(gCurrentVfo->CHANNEL_SAVE)
-#endif
-#ifdef ENABLE_FMRADIO
         && !gFmRadioMode
-#endif
     ){
         BK4819_EnableVox(gEeprom.VOX1_THRESHOLD, gEeprom.VOX0_THRESHOLD);
         InterruptMask |= BK4819_REG_3F_VOX_FOUND | BK4819_REG_3F_VOX_LOST;
     }
     else
-#endif
     {
         BK4819_DisableVox();
     }
 
     // RX expander
-    BK4819_SetCompander((gRxVfo->Modulation == MODULATION_FM && gRxVfo->Compander >= 2) ? gRxVfo->Compander : 0);
+    BK4819_WriteRegister(BK4819_REG_31, BK4819_ReadRegister(BK4819_REG_31) & ~(1u << 3));     // no compander
 
-    BK4819_EnableDTMF();
-    InterruptMask |= BK4819_REG_3F_DTMF_5TONE_FOUND;
+    BK4819_DisableDTMF();
 
     RADIO_SetupAGC(gRxVfo->Modulation == MODULATION_AM, false);
 
@@ -908,7 +834,6 @@ void RADIO_SetupRegisters(bool switchToForeground)
         FUNCTION_Select(FUNCTION_FOREGROUND);
 }
 
-#ifdef ENABLE_NOAA
     void RADIO_ConfigureNOAA(void)
     {
         uint8_t ChanAB;
@@ -951,18 +876,15 @@ void RADIO_SetupRegisters(bool switchToForeground)
         else
             gIsNoaaMode = false;
     }
-#endif
 
 void RADIO_SetTxParameters(void)
 {
     BK4819_FilterBandwidth_t Bandwidth = gCurrentVfo->CHANNEL_BANDWIDTH;
 
-    #ifdef ENABLE_FEAT_F4HWN_NARROWER
         if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
         {
             Bandwidth = BK4819_FILTER_BW_NARROWER;
         }
-    #endif
 
     AUDIO_AudioPathOff();
 
@@ -978,19 +900,14 @@ void RADIO_SetTxParameters(void)
         case BK4819_FILTER_BW_WIDE:
         case BK4819_FILTER_BW_NARROW:
         case BK4819_FILTER_BW_NARROWER:
-            #ifdef ENABLE_AM_FIX
 //              BK4819_SetFilterBandwidth(Bandwidth, gCurrentVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
                 BK4819_SetFilterBandwidth(Bandwidth, true);
-            #else
-                BK4819_SetFilterBandwidth(Bandwidth, false);
-            #endif
             break;
     }
 
     BK4819_SetFrequency(gCurrentVfo->pTX->Frequency);
 
     // TX compressor
-    BK4819_SetCompander((gRxVfo->Modulation == MODULATION_FM && (gRxVfo->Compander == 1 || gRxVfo->Compander >= 3)) ? gRxVfo->Compander : 0);
 
     BK4819_PrepareTransmit();
 
@@ -1039,14 +956,6 @@ void RADIO_SetModulation(ModulationMode_t modulation)
             mod = BK4819_AF_BASEBAND2;
             break;
 
-#ifdef ENABLE_BYP_RAW_DEMODULATORS
-        case MODULATION_BYP:
-            mod = BK4819_AF_UNKNOWN3;
-            break;
-        case MODULATION_RAW:
-            mod = BK4819_AF_BASEBAND1;
-            break;
-#endif
     }
 
     BK4819_SetAF(mod);
@@ -1066,19 +975,16 @@ void RADIO_SetupAGC(bool listeningAM, bool disable)
         return;
     lastSettings = newSettings;
 
-
     if(!listeningAM) { // if not actively listening AM we don't need any AM specific regulation
         BK4819_SetAGC(!disable);
         BK4819_InitAGC(false);
     }
     else {
-#ifdef ENABLE_AM_FIX
         if(gSetting_AM_fix) { // if AM fix active lock AGC so AM-fix can do it's job
             BK4819_SetAGC(0);
             AM_fix_enable(!disable);
         }
         else
-#endif
         {
             BK4819_SetAGC(!disable);
             BK4819_InitAGC(true);
@@ -1104,7 +1010,6 @@ void RADIO_SetVfoState(VfoState_t State)
     gUpdateDisplay = true;
 }
 
-
 void RADIO_PrepareTX(void)
 {
     VfoState_t State = VFO_STATE_NORMAL;  // default to OK to TX
@@ -1129,17 +1034,7 @@ void RADIO_PrepareTX(void)
 
     RADIO_SelectCurrentVfo();
 
-#ifdef ENABLE_FEAT_F4HWN
         if(!RADIO_TxAllowed(gCurrentVfo)
-    #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
-            && gAlarmState != ALARM_STATE_SITE_ALARM
-    #endif
-#else
-        if(TX_freq_check(gCurrentVfo->pTX->Frequency) != 0
-    #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
-            && gAlarmState != ALARM_STATE_SITE_ALARM
-    #endif
-#endif
     ){
         // TX frequency not allowed
         State = VFO_STATE_TX_DISABLE;
@@ -1157,81 +1052,40 @@ void RADIO_PrepareTX(void)
         // over voltage .. this is being a pain
         State = VFO_STATE_VOLTAGE_HIGH;
     }
-#ifndef ENABLE_TX_WHEN_AM
     else if (gCurrentVfo->Modulation != MODULATION_FM) {
         // not allowed to TX if in AM mode
         State = VFO_STATE_TX_DISABLE;
     }
-#endif
 
     if (State != VFO_STATE_NORMAL) {
         // TX not allowed
         RADIO_SetVfoState(State);
 
-#if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
-        gAlarmState = ALARM_STATE_OFF;
-#endif
-
-#ifdef ENABLE_DTMF_CALLING
-        gDTMF_ReplyState = DTMF_REPLY_NONE;
-#endif
         AUDIO_PlayBeep(BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL);
         return;
     }
 
     // TX is allowed
 
-#ifdef ENABLE_DTMF_CALLING
-    if (gDTMF_ReplyState == DTMF_REPLY_ANI)
-    {
-        gDTMF_IsTx = gDTMF_CallMode == DTMF_CALL_MODE_DTMF;
-
-        if (gDTMF_IsTx) {
-            gDTMF_CallState = DTMF_CALL_STATE_NONE;
-            gDTMF_TxStopCountdown_500ms = DTMF_txstop_countdown_500ms;
-        } else {
-            gDTMF_CallState = DTMF_CALL_STATE_CALL_OUT;
-        }
-    }
-#endif
-
     FUNCTION_Select(FUNCTION_TRANSMIT);
 
     gTxTimerCountdown_500ms = 0;            // no timeout
 
-    #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
-    if (gAlarmState == ALARM_STATE_OFF)
-    #endif
     {
 
         gTxTimerCountdown_500ms = ((gEeprom.TX_TIMEOUT_TIMER + 1) * 5) * 2;
 
-        /*
-        if (gEeprom.TX_TIMEOUT_TIMER == 0)
-            gTxTimerCountdown_500ms = 60;   // 30 sec
-        else if (gEeprom.TX_TIMEOUT_TIMER < (ARRAY_SIZE(gSubMenu_TOT) - 1))
-            gTxTimerCountdown_500ms = 120 * gEeprom.TX_TIMEOUT_TIMER;  // minutes
-        else
-            gTxTimerCountdown_500ms = 120 * 15;  // 15 minutes
-        */
 
-#ifdef ENABLE_FEAT_F4HWN 
         gTxTimerCountdownAlert_500ms = gTxTimerCountdown_500ms;
-#endif
     }
 
     gTxTimeoutReached    = false;
 
-#ifdef ENABLE_FEAT_F4HWN 
     gTxTimeoutReachedAlert = false;
-#endif
     
     gFlagEndTransmission = false;
     gRTTECountdown_10ms  = 0;
 
-#ifdef ENABLE_DTMF_CALLING
-    gDTMF_ReplyState     = DTMF_REPLY_NONE;
-#endif
 }
 
 void RADIO_SendCssTail(void)

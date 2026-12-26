@@ -30,11 +30,6 @@
 #include "functions.h"
 #include "misc.h"
 #include "settings.h"
-#ifdef ENABLE_AGC_SHOW_DATA
-#include "ui/main.h"
-#endif
-
-#ifdef ENABLE_AM_FIX
 
 typedef struct
 {
@@ -207,13 +202,6 @@ typedef union  {
 }
 #endif
 
-
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-    // display update rate
-    static const unsigned int display_update_rate = 250 / 10;   // max 250ms display update rate
-    unsigned int counter = 0;
-#endif
-
 unsigned int gain_table_index[2] = {0, 0};
 // used simply to detect a changed gain setting
 unsigned int gain_table_index_prev[2] = {0, 0};
@@ -242,10 +230,6 @@ void AM_fix_reset(const unsigned vfo)
     if (vfo > 1)
         return;
 
-    #ifdef ENABLE_AM_FIX_SHOW_DATA
-        counter = 0;
-    #endif
-
     prev_rssi[vfo] = 0;
     hold_counter[vfo] = 0;
     gain_table_index_prev[vfo] = 0;
@@ -264,20 +248,8 @@ void AM_fix_10ms(const unsigned vfo)
         return;
 
     if (gCurrentFunction != FUNCTION_FOREGROUND && !FUNCTION_IsRx()) {
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-        counter = display_update_rate;  // queue up a display update as soon as we switch to RX mode
-#endif
         return;
     }
-
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-    if (counter > 0) {
-        if (++counter >= display_update_rate) { // trigger a display update
-            counter        = 0;
-            gUpdateDisplay = true;
-        }
-    }
-#endif
 
     static uint32_t lastFreq[2];
     if(gEeprom.VfoInfo[vfo].pRX->Frequency != lastFreq[vfo]) {
@@ -292,21 +264,6 @@ void AM_fix_10ms(const unsigned vfo)
         rssi                   = (prev_rssi[vfo] > 0) ? (prev_rssi[vfo] + new_rssi) / 2 : new_rssi;
         prev_rssi[vfo]         = new_rssi;
     }
-
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-    {
-        static int16_t lastRssi;
-
-        if (lastRssi != rssi) { // rssi changed
-            lastRssi = rssi;
-
-            if (counter == 0) {
-                counter        = 1;
-                gUpdateDisplay = true; // trigger a display update
-            }
-        }
-    }
-#endif
 
     // automatically adjust the RF RX gain
 
@@ -354,7 +311,6 @@ void AM_fix_10ms(const unsigned vfo)
         gain_table_index[vfo] = MIN(index, gain_table_size - 1u);
     }
 
-
     {   // apply the new settings to the front end registers
         const unsigned int index = gain_table_index[vfo];
 
@@ -362,28 +318,9 @@ void AM_fix_10ms(const unsigned vfo)
         gain_table_index_prev[vfo] = index;
         currentGainDiff = gain_table[0].gain_dB - gain_table[index].gain_dB;
         BK4819_WriteRegister(BK4819_REG_13, gain_table[index].reg_val);
-#ifdef ENABLE_AGC_SHOW_DATA
-        UI_MAIN_PrintAGC(true);
-#endif
     }
 
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-    if (counter == 0) {
-        counter        = 1;
-        gUpdateDisplay = true;
-    }
-#endif
 }
-
-#ifdef ENABLE_AM_FIX_SHOW_DATA
-void AM_fix_print_data(const unsigned vfo, char *s) {
-    if (s != NULL && vfo < ARRAY_SIZE(gain_table_index)) {
-        const unsigned int index = gain_table_index[vfo];
-        sprintf(s, "%2u %4ddB %3u", index, gain_table[index].gain_dB, prev_rssi[vfo]);
-        counter = 0;
-    }
-}
-#endif
 
 int8_t AM_fix_get_gain_diff()
 {
@@ -394,4 +331,3 @@ void AM_fix_enable(bool on)
 {
     enabled = on;
 }
-#endif

@@ -23,5 +23,5 @@ def t(name,keys,want,plan=0):
 ch=lambda n:list('%03d'%n); vfo=lambda f:ch(1)+['f','3']+list(f)
 t('2 m',ch(1),[14652000]); t('70 cm',ch(2),[44600000]); t('1.25 m',ch(3),[22350000]); t('GMRS repeater',ch(4),[46765000]); t('another service',ch(5),[]); t('the same with TX lock off',ch(6),[46560000])
 t('receive only',ch(7),[]); t('air band, TX lock off',ch(8),[]); t('weather, TX lock off',ch(9),[]); t('AM',ch(10),[]); t('TX plan: off',ch(1),[],6)
-t('VFO 2 m',vfo('147000'),[14700000]); t('VFO 151.820',vfo('151820'),[]); t('VFO GMRS',vfo('462550'),[46255000]); t('VFO beside a GMRS channel',vfo('462570'),[]); t('weather stations',ch(1)+['f','5'],[])
+t('VFO 2 m, automatic shift',vfo('147000'),[14760000]); t('VFO 2 m simplex',vfo('146520'),[14652000]); t('VFO 70 cm, automatic shift',vfo('449000'),[44400000]); t('VFO 151.820',vfo('151820'),[]); t('VFO GMRS',vfo('462550'),[46255000]); t('VFO beside a GMRS channel',vfo('462570'),[]); t('weather stations',ch(1)+['f','5'],[])
 print('ALL OK' if not bad else 'PROBLEMS'); os.remove('t.img')

@@ -28,7 +28,6 @@
 #include "system.h"
 #include "systick.h"
 
-
 #ifndef ARRAY_SIZE
     #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
 #endif
@@ -91,29 +90,9 @@ void BK4819_Init(void)
         (58u <<  4) |     // AF Rx Gain-2
         ( 8u <<  0));     // AF DAC Gain (after Gain-1 and Gain-2)
 
-#if 1
     const uint8_t dtmf_coeffs[] = {111, 107, 103, 98, 80, 71, 58, 44, 65, 55, 37, 23, 228, 203, 181, 159};
     for (unsigned int i = 0; i < ARRAY_SIZE(dtmf_coeffs); i++)
         BK4819_WriteRegister(BK4819_REG_09, (i << 12) | dtmf_coeffs[i]);
-#else
-    // original code
-    BK4819_WriteRegister(BK4819_REG_09, 0x006F);  // 6F
-    BK4819_WriteRegister(BK4819_REG_09, 0x106B);  // 6B
-    BK4819_WriteRegister(BK4819_REG_09, 0x2067);  // 67
-    BK4819_WriteRegister(BK4819_REG_09, 0x3062);  // 62
-    BK4819_WriteRegister(BK4819_REG_09, 0x4050);  // 50
-    BK4819_WriteRegister(BK4819_REG_09, 0x5047);  // 47
-    BK4819_WriteRegister(BK4819_REG_09, 0x603A);  // 3A
-    BK4819_WriteRegister(BK4819_REG_09, 0x702C);  // 2C
-    BK4819_WriteRegister(BK4819_REG_09, 0x8041);  // 41
-    BK4819_WriteRegister(BK4819_REG_09, 0x9037);  // 37
-    BK4819_WriteRegister(BK4819_REG_09, 0xA025);  // 25
-    BK4819_WriteRegister(BK4819_REG_09, 0xB017);  // 17
-    BK4819_WriteRegister(BK4819_REG_09, 0xC0E4);  // E4
-    BK4819_WriteRegister(BK4819_REG_09, 0xD0CB);  // CB
-    BK4819_WriteRegister(BK4819_REG_09, 0xE0B5);  // B5
-    BK4819_WriteRegister(BK4819_REG_09, 0xF09F);  // 9F
-#endif
 
     BK4819_WriteRegister(BK4819_REG_1F, 0x5454);
     BK4819_WriteRegister(BK4819_REG_3E, 0xA037);
@@ -743,7 +722,6 @@ void BK4819_SetupSquelch(
     (6u <<  9) |                  // *3  squelch = close delay .. 0 ~ 3
     SquelchOpenGlitchThresh);     //  0 ~ 255
 
-
     // REG_4F
     //
     // <14:8> 47 Ex-noise threshold for Squelch = close
@@ -804,7 +782,6 @@ void BK4819_RX_TurnOn(void)
 
     // Turn off everything
     BK4819_WriteRegister(BK4819_REG_30, 0);
-
 
     BK4819_WriteRegister(BK4819_REG_30,
         BK4819_REG_30_ENABLE_VCO_CALIB |
@@ -996,7 +973,6 @@ void BK4819_PlaySingleTone(const unsigned int tone_Hz, const unsigned int delay,
     else
         BK4819_SetAF(BK4819_AF_MUTE);
 
-
     BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | ((level & 0x7f) << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
 
     BK4819_EnableTXLink();
@@ -1051,18 +1027,6 @@ void BK4819_TurnsOffTones_TurnsOnRX(void)
         BK4819_REG_30_ENABLE_PLL_VCO   |
         BK4819_REG_30_ENABLE_RX_DSP);
 }
-
-#ifdef ENABLE_AIRCOPY
-    void BK4819_SetupAircopy(void)
-    {
-        BK4819_WriteRegister(BK4819_REG_70, 0x00E0);    // Enable Tone2, tuning gain 48
-        BK4819_WriteRegister(BK4819_REG_72, 0x3065);    // Tone2 baudrate 1200
-        BK4819_WriteRegister(BK4819_REG_58, 0x00C1);    // FSK Enable, FSK 1.2K RX Bandwidth, Preamble 0xAA or 0x55, RX Gain 0, RX Mode
-                                                        // (FSK1.2K, FSK2.4K Rx and NOAA SAME Rx), TX Mode FSK 1.2K and FSK 2.4K Tx
-        BK4819_WriteRegister(BK4819_REG_5C, 0x5665);    // Enable CRC among other things we don't know yet
-        BK4819_WriteRegister(BK4819_REG_5D, 0x4700);    // FSK Data Length 72 Bytes (0xabcd + 2 byte length + 64 byte payload + 2 byte CRC + 0xdcba)
-    }
-#endif
 
 void BK4819_ResetFSK(void)
 {
@@ -1254,7 +1218,6 @@ void BK4819_PlayDTMF(char Code)
         {941, 1477},
     };
 
-
     const struct DTMF_TonePair *pSelectedTone = NULL;
     switch (Code)
     {
@@ -1398,11 +1361,7 @@ void BK4819_PlayCDCSSTail(void)
 
 void BK4819_PlayCTCSSTail(void)
 {
-    #ifdef ENABLE_CTCSS_TAIL_PHASE_SHIFT
-        BK4819_GenTail(2);       // 180° phase shift
-    #else
         BK4819_GenTail(4);       // 55Hz tone freq
-    #endif
 
     // REG_51
     //
@@ -1683,15 +1642,9 @@ void BK4819_PrepareFSKReceive(void)
 
 static void BK4819_PlayRogerNormal(void)
 {
-    #if 0
-        const uint32_t tone1_Hz = 500;
-        const uint32_t tone2_Hz = 700;
-    #else
         // motorola type
         const uint32_t tone1_Hz = 1540;
         const uint32_t tone2_Hz = 1310;
-    #endif
-
 
     BK4819_EnterTxMute();
     BK4819_SetAF(BK4819_AF_MUTE);
@@ -1716,7 +1669,6 @@ static void BK4819_PlayRogerNormal(void)
     BK4819_WriteRegister(BK4819_REG_70, 0x0000);
     BK4819_WriteRegister(BK4819_REG_30, 0xC1FE);   // 1 1 0000 0 1 1111 1 1 1 0
 }
-
 
 void BK4819_PlayRogerMDC(void)
 {

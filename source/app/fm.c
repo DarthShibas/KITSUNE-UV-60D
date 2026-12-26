@@ -14,8 +14,6 @@
  *     limitations under the License.
  */
 
-#ifdef ENABLE_FMRADIO
-
 #include <string.h>
 
 #include "app/action.h"
@@ -124,10 +122,8 @@ void FM_TurnOff(void)
 
     gUpdateStatus  = true;
 
-    #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         gEeprom.CURRENT_STATE = 0;
         SETTINGS_WriteCurrentState();
-    #endif
 }
 
 static void Play(uint16_t Frequency)
@@ -405,10 +401,7 @@ void FM_Start(void)
     gEnableSpeaker       = true;
     gUpdateStatus        = true;
 
-    #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         gEeprom.CURRENT_STATE = 3;
         SETTINGS_WriteCurrentState();
-    #endif
 }
 
-#endif

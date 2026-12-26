@@ -206,7 +206,6 @@ static void sort(int16_t *a, int16_t *b)
     }
 }
 
-#ifdef ENABLE_FEAT_F4HWN
     /*
     void UI_DrawLineDottedBuffer(uint8_t (*buffer)[128], int16_t x1, int16_t y1, int16_t x2, int16_t y2, bool black)
     {
@@ -260,7 +259,6 @@ static void sort(int16_t *a, int16_t *b)
         x += 4;
       }
     }
-#endif
     
 void UI_DrawLineBuffer(uint8_t (*buffer)[128], int16_t x1, int16_t y1, int16_t x2, int16_t y2, bool black)
 {
@@ -289,7 +287,6 @@ void UI_DrawRectangleBuffer(uint8_t (*buffer)[128], int16_t x1, int16_t y1, int1
     UI_DrawLineBuffer(buffer, x2,y1, x2,y2, black);
     UI_DrawLineBuffer(buffer, x1,y2, x2,y2, black);
 }
-
 
 void UI_DisplayPopup(const char *string)
 {

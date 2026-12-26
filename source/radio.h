@@ -34,15 +34,6 @@ enum {
     BANDWIDTH_NARROW
 };
 
-enum PTT_ID_t {
-    PTT_ID_OFF = 0,    // OFF
-    PTT_ID_TX_UP,      // BEGIN OF TX
-    PTT_ID_TX_DOWN,    // END OF TX
-    PTT_ID_BOTH,       // BOTH
-    PTT_ID_APOLLO      // Apolo quindar tones
-};
-typedef enum PTT_ID_t PTT_ID_t;
-
 enum VfoState_t
 {
     VFO_STATE_NORMAL = 0,
@@ -60,11 +51,6 @@ typedef enum {
     MODULATION_FM,
     MODULATION_AM,
     MODULATION_USB,
-
-#ifdef ENABLE_BYP_RAW_DEMODULATORS
-    MODULATION_BYP,
-    MODULATION_RAW,
-#endif
 
     MODULATION_UKNOWN
 } ModulationMode_t;
@@ -121,16 +107,10 @@ typedef struct VFO_Info_t
     uint8_t        SCANLIST3_PARTICIPATION;
 
     uint8_t        Band;
-#ifdef ENABLE_DTMF_CALLING
-    uint8_t        DTMF_DECODING_ENABLE;
-#endif
-    PTT_ID_t       DTMF_PTT_ID_TX_MODE;
 
     uint8_t        BUSY_CHANNEL_LOCK;
 
     ModulationMode_t    Modulation;
-
-    uint8_t        Compander;
 
     char           Name[16];
 } VFO_Info_t;
@@ -153,6 +133,7 @@ extern VfoState_t     VfoState[2];
 
 bool     RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList);
 uint8_t  RADIO_FindNextChannel(uint8_t ChNum, int8_t Direction, bool bCheckScanList, uint8_t RadioNum);
+void     RADIO_KeepAutoShift(VFO_Info_t *pInfo);
 uint8_t  RADIO_NextInZone(uint8_t Channel, int8_t Direction);
 #define ZONE(x) ((x) == 0 ? 5 : (x) == 5 ? 0 : (x))    // as shown (0: all channels) and as stored (5), both ways
 void     RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t Frequency);
@@ -163,9 +144,7 @@ void     RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo);
 void     RADIO_ApplyOffset(VFO_Info_t *pInfo);
 void     RADIO_SelectVfos(void);
 void     RADIO_SetupRegisters(bool switchToForeground);
-#ifdef ENABLE_NOAA
     void RADIO_ConfigureNOAA(void);
-#endif
 void     RADIO_SetTxParameters(void);
 void     RADIO_SetupAGC(bool listeningAM, bool disable);
 void     RADIO_SetModulation(ModulationMode_t modulation);

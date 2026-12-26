@@ -17,12 +17,8 @@
 
 #include <string.h>
 
-#if !defined(ENABLE_OVERLAY)
     #include "ARMCM0.h"
-#endif
-#ifdef ENABLE_FMRADIO
     #include "app/fm.h"
-#endif
 #include "app/uart.h"
 #include "board.h"
 #include "bsp/dp32g030/dma.h"
@@ -38,10 +34,6 @@
 #include "misc.h"
 #include "settings.h"
 #include "version.h"
-
-#if defined(ENABLE_OVERLAY)
-    #include "sram-overlay.h"
-#endif
 
 #define UNUSED(x) (void)(x)
 
@@ -107,30 +99,6 @@ typedef struct {
     } Data;
 } REPLY_051D_t;
 
-#ifdef ENABLE_EXTRA_UART_CMD
-typedef struct {
-    Header_t Header;
-    struct {
-        uint16_t RSSI;
-        uint8_t  ExNoiseIndicator;
-        uint8_t  GlitchIndicator;
-    } Data;
-} REPLY_0527_t;
-
-typedef struct {
-    Header_t Header;
-    struct {
-        uint16_t Voltage;
-        uint16_t Current;
-    } Data;
-} REPLY_0529_t;
-
-typedef struct {
-    Header_t Header;
-    uint32_t Response[4];
-} CMD_052D_t;
-#endif
-
 typedef struct {
     Header_t Header;
     struct {
@@ -138,14 +106,6 @@ typedef struct {
         uint8_t Padding[3];
     } Data;
 } REPLY_052D_t;
-
-
-#ifdef ENABLE_EXTRA_UART_CMD
-typedef struct {
-    Header_t Header;
-    uint32_t Timestamp;
-} CMD_052F_t;
-#endif
 
 static const uint8_t Obfuscation[16] =
 {
@@ -216,27 +176,6 @@ static void SendVersion(void)
     SendReply(&Reply, sizeof(Reply));
 }
 
-#ifndef ENABLE_FEAT_F4HWN
-static bool IsBadChallenge(const uint32_t *pKey, const uint32_t *pIn, const uint32_t *pResponse)
-{
-    unsigned int i;
-    uint32_t     IV[4];
-
-    IV[0] = 0;
-    IV[1] = 0;
-    IV[2] = 0;
-    IV[3] = 0;
-
-    AES_Encrypt(pKey, IV, pIn, IV, true);
-
-    for (i = 0; i < 4; i++)
-        if (IV[i] != pResponse[i])
-            return true;
-
-    return false;
-}
-#endif
-
 // session init, sends back version info and state
 // timestamp is a session id really
 static void CMD_0514(const uint8_t *pBuffer)
@@ -245,9 +184,7 @@ static void CMD_0514(const uint8_t *pBuffer)
 
     Timestamp = pCmd->Timestamp;
 
-    #ifdef ENABLE_FMRADIO
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
-    #endif
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
     
@@ -269,9 +206,7 @@ static void CMD_051B(const uint8_t *pBuffer)
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
 
-    #ifdef ENABLE_FMRADIO
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
-    #endif
 
     memset(&Reply, 0, sizeof(Reply));
     Reply.Header.ID   = 0x051C;
@@ -303,9 +238,7 @@ static void CMD_051D(const uint8_t *pBuffer)
     
     bReloadEeprom = false;
 
-    #ifdef ENABLE_FMRADIO
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
-    #endif
 
     Reply.Header.ID   = 0x051E;
     Reply.Header.Size = sizeof(Reply.Data);
@@ -334,156 +267,6 @@ static void CMD_051D(const uint8_t *pBuffer)
 
     SendReply(&Reply, sizeof(Reply));
 }
-
-#ifdef ENABLE_EXTRA_UART_CMD
-// read RSSI
-static void CMD_0527(void)
-{
-    REPLY_0527_t Reply;
-
-    Reply.Header.ID             = 0x0528;
-    Reply.Header.Size           = sizeof(Reply.Data);
-    Reply.Data.RSSI             = BK4819_ReadRegister(BK4819_REG_67) & 0x01FF;
-    Reply.Data.ExNoiseIndicator = BK4819_ReadRegister(BK4819_REG_65) & 0x007F;
-    Reply.Data.GlitchIndicator  = BK4819_ReadRegister(BK4819_REG_63);
-
-    SendReply(&Reply, sizeof(Reply));
-}
-
-// read ADC
-static void CMD_0529(void)
-{
-    REPLY_0529_t Reply;
-
-    Reply.Header.ID   = 0x52A;
-    Reply.Header.Size = sizeof(Reply.Data);
-
-    // Original doesn't actually send current!
-    BOARD_ADC_GetBatteryInfo(&Reply.Data.Voltage, &Reply.Data.Current);
-
-    SendReply(&Reply, sizeof(Reply));
-}
-
-#ifndef ENABLE_FEAT_F4HWN
-static void CMD_052D(const uint8_t *pBuffer)
-{
-    const CMD_052D_t *pCmd = (const CMD_052D_t *)pBuffer;
-    REPLY_052D_t      Reply;
-    bool              bIsLocked;
-
-    #ifdef ENABLE_FMRADIO
-        gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
-    #endif
-    Reply.Header.ID   = 0x052E;
-    Reply.Header.Size = sizeof(Reply.Data);
-
-    bIsLocked = bHasCustomAesKey;
-
-    if (!bIsLocked)
-        bIsLocked = IsBadChallenge(gCustomAesKey, gChallenge, pCmd->Response);
-
-    if (!bIsLocked)
-    {
-        bIsLocked = IsBadChallenge(gDefaultAesKey, gChallenge, pCmd->Response);
-        if (bIsLocked)
-            gTryCount++;
-    }
-
-    if (gTryCount < 3)
-    {
-        if (!bIsLocked)
-            gTryCount = 0;
-    }
-    else
-    {
-        gTryCount = 3;
-        bIsLocked = true;
-    }
-    
-    gIsLocked            = bIsLocked;
-    Reply.Data.bIsLocked = bIsLocked;
-
-    SendReply(&Reply, sizeof(Reply));
-}
-#endif
-
-// session init, sends back version info and state
-// timestamp is a session id really
-// this command also disables dual watch, crossband, 
-// DTMF side tones, freq reverse, PTT ID, DTMF decoding, frequency offset
-// exits power save, sets main VFO to upper,
-static void CMD_052F(const uint8_t *pBuffer)
-{
-    const CMD_052F_t *pCmd = (const CMD_052F_t *)pBuffer;
-
-    gEeprom.DUAL_WATCH                               = DUAL_WATCH_OFF;
-    gEeprom.CROSS_BAND_RX_TX                         = CROSS_BAND_OFF;
-    gEeprom.RX_VFO                                   = 0;
-    gEeprom.DTMF_SIDE_TONE                           = false;
-    gEeprom.VfoInfo[0].FrequencyReverse              = false;
-    gEeprom.VfoInfo[0].pRX                           = &gEeprom.VfoInfo[0].freq_config_RX;
-    gEeprom.VfoInfo[0].pTX                           = &gEeprom.VfoInfo[0].freq_config_TX;
-    gEeprom.VfoInfo[0].TX_OFFSET_FREQUENCY_DIRECTION = TX_OFFSET_FREQUENCY_DIRECTION_OFF;
-    gEeprom.VfoInfo[0].DTMF_PTT_ID_TX_MODE           = PTT_ID_OFF;
-#ifdef ENABLE_DTMF_CALLING
-    gEeprom.VfoInfo[0].DTMF_DECODING_ENABLE          = false;
-#endif
-
-    #ifdef ENABLE_NOAA
-        gIsNoaaMode = false;
-    #endif
-
-    if (gCurrentFunction == FUNCTION_POWER_SAVE)
-        FUNCTION_Select(FUNCTION_FOREGROUND);
-
-    gSerialConfigCountDown_500ms = 12; // 6 sec
-
-    Timestamp = pCmd->Timestamp;
-
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
-
-    SendVersion();
-}
-#endif
-
-#ifdef ENABLE_UART_RW_BK_REGS
-static void CMD_0601_ReadBK4819Reg(const uint8_t *pBuffer)
-{
-    typedef struct  __attribute__((__packed__)) {
-        Header_t header;
-        uint8_t reg;
-    } CMD_0601_t;
-
-    CMD_0601_t *cmd = (CMD_0601_t*) pBuffer;
-
-    struct __attribute__((__packed__)) {
-        Header_t header;
-        struct __attribute__((__packed__)) {
-            uint8_t reg;
-            uint16_t value;
-        } data;
-    } reply;
-
-    reply.header.ID = 0x0601;
-    reply.header.Size = sizeof(reply.data);
-    reply.data.reg = cmd->reg;
-    reply.data.value = BK4819_ReadRegister(cmd->reg);
-    SendReply(&reply, sizeof(reply));
-}
-
-static void CMD_0602_WriteBK4819Reg(const uint8_t *pBuffer)
-{
-    typedef struct __attribute__((__packed__)) {
-        Header_t header;
-        uint8_t reg;
-        uint16_t value;
-    } CMD_0602_t;
-
-    CMD_0602_t *cmd = (CMD_0602_t*) pBuffer;
-    BK4819_WriteRegister(cmd->reg, cmd->value);
-}
-#endif
 
 bool UART_IsCommandAvailable(void)
 {
@@ -600,45 +383,10 @@ void UART_HandleCommand(void)
         case 0x0521:    // Not implementing non-authentic command
             break;
 
-#ifdef ENABLE_EXTRA_UART_CMD
-        case 0x0527:
-            CMD_0527();
-            break;
-    
-        case 0x0529:
-            CMD_0529();
-            break;
-            
-        #ifndef ENABLE_FEAT_F4HWN
-            case 0x052D:
-                CMD_052D(UART_Command.Buffer);
-                break;
-        #endif
-    
-        case 0x052F:
-            CMD_052F(UART_Command.Buffer);
-            break;
-#endif
     
         case 0x05DD: // reset
-            #if defined(ENABLE_OVERLAY)
-                overlay_FLASH_RebootToBootloader();
-            #else
                 NVIC_SystemReset();
-            #endif
             break;
             
-#ifdef ENABLE_UART_RW_BK_REGS
-        case 0x0601:
-            CMD_0601_ReadBK4819Reg(UART_Command.Buffer);
-            break;
-        
-        case 0x0602:
-            CMD_0602_WriteBK4819Reg(UART_Command.Buffer);
-            break;
-#endif
     }
-    #ifdef ENABLE_FEAT_F4HWN_SCREENSHOT
-        gUART_LockScreenshot = 20; // lock screenshot
-    #endif
 }

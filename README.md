@@ -2,10 +2,25 @@
 
 # KITSUNE for the KSUN UV60D
 
-Firmware v2.0 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
+Firmware v2.1 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
 Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **v2.0 has been tested in an emulator only, not yet on a real radio.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, only the FM radio of v2.0 has been confirmed so far.** Use at your own risk and make the backup first.
+
+## New in v2.1
+
+- **The menu of the other KITSUNE and MIKA radios:** the same order, names and plain values, 34 items instead of 83. What is rarely
+  needed is behind **More settings**
+- RX and TX tone are one item each, CTCSS first, then DCS. In RX tone, `*` finds the tone of the station you hear
+- **What the menu changes on a channel is kept.** Up to v2.0 power, tones and the like were lost with the next channel
+- **A frequency stays as it was typed.** It used to be moved to the step: 146.520 could become 146.51875
+- **Automatic repeater shift** in the VFO by the US band plan, receive lamp, menu time out
+- Power is Low, Mid, High (about 1, 2 and 5 W), or User for a finer level from the menu
+- Save to channel starts at the first free channel and takes the automatic shift along
+- Gone: the compander, DTMF up and down codes, PTT ID, the DTMF decoder and priority channels. Cross band and sending DTMF codes stay
+- 5,000 lines of code for things this radio doesn't have are out of the source
+
+Your settings, buttons and channels from v2.0 stay.
 
 ## New in v2.0
 
@@ -32,12 +47,12 @@ The first start sets the standard buttons and All channels. Your channels and ot
 
 ## Install it (Mac)
 
-1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.26 or later and choose **KSUN UV60D** at the top left.
+1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.31 or later and choose **KSUN UV60D** at the top left.
 2. **Firmware > Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are in it.
 3. Switch the radio off. Hold **PTT** and switch it on: the lamp at the top lights and the screen stays dark. Let PTT go.
-4. **Install KITSUNE v2.0**, and don't touch the cable until it is finished. It takes about half a minute.
+4. **Install KITSUNE v2.1**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.0_UV60D.bin](firmware/KITSUNE_v2.0_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.1_UV60D.bin](firmware/KITSUNE_v2.1_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 The update mode is never overwritten: if something goes wrong, repeat from step 3.
 
 **Going back:** install egzumer's or another firmware's .bin the same way. The radio can't be asked for the firmware that is on it.
@@ -53,7 +68,7 @@ The update mode is never overwritten: if something goes wrong, repeat from step 
 - **Channel list** with the names, of the zone that is chosen
 - Weather stations, FM radio with memories, FM, AM with corrected gain and SSB receive (USB), 18 to 620 and 840 to 1300 MHz
 - Three zones, which are also the scan lists
-- VOX, tone finder, frequency finder, squelch and step on the keys, five low power steps, timers for receiving and transmitting,
+- VOX, tone finder, frequency finder, squelch and step on the keys, timers for receiving and transmitting,
   signal meter in dBm, flashlight, DTMF, roger beep, battery saver, automatic switch-off
 
 ## When it transmits
@@ -67,7 +82,7 @@ Transmit only where you are licensed to.
 
 ## Keys
 
-These are the standard ones. The Buttons page of KITSUNE CPS and the menu from 64 on change them.
+These are the standard ones. The Buttons page of KITSUNE CPS and “More settings” in the menu change them.
 
 | Key | Press | Hold |
 |---|---|---|

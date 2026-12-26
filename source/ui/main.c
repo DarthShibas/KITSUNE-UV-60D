@@ -20,9 +20,7 @@
 
 #include "app/chFrScanner.h"
 #include "app/dtmf.h"
-#ifdef ENABLE_AM_FIX
     #include "am_fix.h"
-#endif
 #include "bitmaps.h"
 #include "board.h"
 #include "driver/bk4819.h"
@@ -39,13 +37,10 @@
 #include "ui/ui.h"
 #include "audio.h"
 
-#ifdef ENABLE_FEAT_F4HWN
     #include "driver/system.h"
-#endif
 
 center_line_t center_line = CENTER_LINE_NONE;
 
-#ifdef ENABLE_FEAT_F4HWN
     static int8_t RxBlink;
     static int8_t RxBlinkLed = 0;
     static int8_t RxBlinkLedCounter;
@@ -58,7 +53,6 @@ center_line_t center_line = CENTER_LINE_NONE;
     {
         return (gEeprom.DUAL_WATCH == DUAL_WATCH_OFF) && (gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF);
     }
-#endif
 
 const int8_t dBmCorrTable[7] = {
             -15, // band 1
@@ -94,24 +88,14 @@ static void DrawSmallAntennaAndBars(uint8_t *p, unsigned int level)
         memset(p + 2 + i*3, bar, 2);
     }
 }
-#if defined ENABLE_AUDIO_BAR || defined ENABLE_RSSI_BAR
 
 static void DrawLevelBar(uint8_t xpos, uint8_t line, uint8_t level, uint8_t bars)
 {
-#ifndef ENABLE_FEAT_F4HWN
-    const char hollowBar[] = {
-        0b01111111,
-        0b01000001,
-        0b01000001,
-        0b01111111
-    };
-#endif
     
     uint8_t *p_line = gFrameBuffer[line];
     level = MIN(level, bars);
 
     for(uint8_t i = 0; i < level; i++) {
-#ifdef ENABLE_FEAT_F4HWN
         if(gSetting_set_met)
         {
             const char hollowBar[] = {
@@ -152,20 +136,8 @@ static void DrawLevelBar(uint8_t xpos, uint8_t line, uint8_t level, uint8_t bars
                 memcpy(p_line + (xpos + i * 5), &hollowBar, ARRAY_SIZE(hollowBar));
             }
         }
-#else
-        if(i < bars - 4) {
-            for(uint8_t j = 0; j < 4; j++)
-                p_line[xpos + i * 5 + j] = (~(0x7F >> (i+1))) & 0x7F;
-        }
-        else {
-            memcpy(p_line + (xpos + i * 5), &hollowBar, ARRAY_SIZE(hollowBar));
-        }
-#endif
     }
 }
-#endif
-
-#ifdef ENABLE_AUDIO_BAR
 
 // Approximation of a logarithmic scale using integer arithmetic
 uint8_t log2_approx(unsigned int value) {
@@ -183,7 +155,6 @@ void UI_DisplayAudioBar(void)
         if(gLowBattery && !gLowBatteryConfirmed)
             return;
 
-#ifdef ENABLE_FEAT_F4HWN
         RxBlinkLed = 0;
         RxBlinkLedCounter = 0;
         BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, false);
@@ -196,24 +167,14 @@ void UI_DisplayAudioBar(void)
         {
             line = 3;
         }
-#else
-        const unsigned int line = 3;
-#endif
 
         if (gCurrentFunction != FUNCTION_TRANSMIT ||
             gScreenToDisplay != DISPLAY_MAIN
-#ifdef ENABLE_DTMF_CALLING
-            || gDTMF_CallState != DTMF_CALL_STATE_NONE
-#endif
             )
         {
             return;  // screen is in use
         }
 
-#if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
-        if (gAlarmState != ALARM_STATE_OFF)
-            return;
-#endif
         static uint8_t barsOld = 0;
         const uint8_t thresold = 18; // arbitrary thresold
         //const uint8_t barsList[] = {0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 25};
@@ -237,16 +198,13 @@ void UI_DisplayAudioBar(void)
             ST7565_BlitFullScreen();
     }
 }
-#endif
 
 void DisplayRSSIBar(const bool now)
 {
-#if defined(ENABLE_RSSI_BAR)
 
     const unsigned int txt_width    = 7 * 8;                 // 8 text chars
     const unsigned int bar_x        = 2 + txt_width + 4;     // X coord of bar graph
 
-#ifdef ENABLE_FEAT_F4HWN
     /*
     const char empty[] = {
         0b00000000,
@@ -287,44 +245,23 @@ void DisplayRSSIBar(const bool now)
         }
         ST7565_BlitLine(RxLine);
     }
-#else
-    const unsigned int line = 3;
-#endif
     uint8_t           *p_line        = gFrameBuffer[line];
     char               str[16];
-
-#ifndef ENABLE_FEAT_F4HWN
-    const char plus[] = {
-        0b00011000,
-        0b00011000,
-        0b01111110,
-        0b01111110,
-        0b01111110,
-        0b00011000,
-        0b00011000,
-    };
-#endif
 
     if ((gEeprom.KEY_LOCK && gKeypadLocked > 0) || center_line != CENTER_LINE_RSSI)
         return;     // display is in use
 
     if (gCurrentFunction == FUNCTION_TRANSMIT ||
         gScreenToDisplay != DISPLAY_MAIN
-#ifdef ENABLE_DTMF_CALLING
-        || gDTMF_CallState != DTMF_CALL_STATE_NONE
-#endif
         )
         return;     // display is in use
 
     if (now)
         memset(p_line, 0, LCD_WIDTH);
 
-#ifdef ENABLE_FEAT_F4HWN
     int16_t rssi_dBm =
         BK4819_GetRSSI_dBm()
-#ifdef ENABLE_AM_FIX
         + ((gSetting_AM_fix && gRxVfo->Modulation == MODULATION_AM) ? AM_fix_get_gain_diff() : 0)
-#endif
         + dBmCorrTable[gRxVfo->Band];
 
     rssi_dBm = -rssi_dBm;
@@ -344,22 +281,7 @@ void DisplayRSSIBar(const bool now)
         overS9dBm = map(rssi_dBm, 93, 53, 0, 40);
         overS9Bars = map(overS9dBm, 0, 40, 0, 4);
     }
-#else
-    const int16_t s0_dBm   = -gEeprom.S0_LEVEL;                  // S0 .. base level
-    const int16_t rssi_dBm =
-        BK4819_GetRSSI_dBm()
-#ifdef ENABLE_AM_FIX
-        + ((gSetting_AM_fix && gRxVfo->Modulation == MODULATION_AM) ? AM_fix_get_gain_diff() : 0)
-#endif
-        + dBmCorrTable[gRxVfo->Band];
 
-    int s0_9 = gEeprom.S0_LEVEL - gEeprom.S9_LEVEL;
-    const uint8_t s_level = MIN(MAX((int32_t)(rssi_dBm - s0_dBm)*100 / (s0_9*100/9), 0), 9); // S0 - S9
-    uint8_t overS9dBm = MIN(MAX(rssi_dBm + gEeprom.S9_LEVEL, 0), 99);
-    uint8_t overS9Bars = MIN(overS9dBm/10, 4);
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN
     if (gSetting_set_gui)
     {
         sprintf(str, "%3d", -rssi_dBm);
@@ -382,97 +304,19 @@ void DisplayRSSIBar(const bool now)
     }
 
     UI_PrintStringSmallNormal(str, LCD_WIDTH + 38, 0, line - 1);
-#else
-    if(overS9Bars == 0) {
-        sprintf(str, "% 4d S%d", -rssi_dBm, s_level);
-    }
-    else {
-        sprintf(str, "% 4d  %2d", -rssi_dBm, overS9dBm);
-        memcpy(p_line + 2 + 7*5, &plus, ARRAY_SIZE(plus));
-    }
-
-    UI_PrintStringSmallNormal(str, 2, 0, line);
-#endif
     DrawLevelBar(bar_x, line, s_level + overS9Bars, 13);
     if (now)
         ST7565_BlitLine(line);
-#else
-    int16_t rssi = BK4819_GetRSSI();
-    uint8_t Level;
-
-    if (rssi >= gEEPROM_RSSI_CALIB[gRxVfo->Band][3]) {
-        Level = 6;
-    } else if (rssi >= gEEPROM_RSSI_CALIB[gRxVfo->Band][2]) {
-        Level = 4;
-    } else if (rssi >= gEEPROM_RSSI_CALIB[gRxVfo->Band][1]) {
-        Level = 2;
-    } else if (rssi >= gEEPROM_RSSI_CALIB[gRxVfo->Band][0]) {
-        Level = 1;
-    } else {
-        Level = 0;
-    }
-
-    uint8_t *pLine = (gEeprom.RX_VFO == 0)? gFrameBuffer[2] : gFrameBuffer[6];
-    if (now)
-        memset(pLine, 0, 23);
-    DrawSmallAntennaAndBars(pLine, Level);
-    if (now)
-        ST7565_BlitFullScreen();
-#endif
 
 }
-
-#ifdef ENABLE_AGC_SHOW_DATA
-void UI_MAIN_PrintAGC(bool now)
-{
-    char buf[20];
-    memset(gFrameBuffer[3], 0, 128);
-    union {
-        struct {
-            uint16_t _ : 5;
-            uint16_t agcSigStrength : 7;
-            int16_t gainIdx : 3;
-            uint16_t agcEnab : 1;
-        };
-        uint16_t __raw;
-    } reg7e;
-    reg7e.__raw = BK4819_ReadRegister(0x7E);
-    uint8_t gainAddr = reg7e.gainIdx < 0 ? 0x14 : 0x10 + reg7e.gainIdx;
-    union {
-        struct {
-            uint16_t pga:3;
-            uint16_t mixer:2;
-            uint16_t lna:3;
-            uint16_t lnaS:2;
-        };
-        uint16_t __raw;
-    } agcGainReg;
-    agcGainReg.__raw = BK4819_ReadRegister(gainAddr);
-    int8_t lnaShortTab[] = {-28, -24, -19, 0};
-    int8_t lnaTab[] = {-24, -19, -14, -9, -6, -4, -2, 0};
-    int8_t mixerTab[] = {-8, -6, -3, 0};
-    int8_t pgaTab[] = {-33, -27, -21, -15, -9, -6, -3, 0};
-    int16_t agcGain = lnaShortTab[agcGainReg.lnaS] + lnaTab[agcGainReg.lna] + mixerTab[agcGainReg.mixer] + pgaTab[agcGainReg.pga];
-
-    sprintf(buf, "%d%2d %2d %2d %3d", reg7e.agcEnab, reg7e.gainIdx, -agcGain, reg7e.agcSigStrength, BK4819_GetRSSI());
-    UI_PrintStringSmallNormal(buf, 2, 0, 3);
-    if(now)
-        ST7565_BlitLine(3);
-}
-#endif
 
 void UI_MAIN_TimeSlice500ms(void)
 {
     if(gScreenToDisplay==DISPLAY_MAIN) {
-#ifdef ENABLE_AGC_SHOW_DATA
-        UI_MAIN_PrintAGC(true);
-        return;
-#endif
 
         if(FUNCTION_IsRx()) {
             DisplayRSSIBar(true);
         }
-#ifdef ENABLE_FEAT_F4HWN // Blink Green Led for white...
         else if(gSetting_set_eot > 0 && RxBlinkLed == 2)
         {
             if(RxBlinkLedCounter <= 8)
@@ -520,7 +364,6 @@ void UI_MAIN_TimeSlice500ms(void)
                 RxBlinkLed = 0;
             }
         }
-#endif
     }
 }
 
@@ -541,15 +384,6 @@ void UI_DisplayMain(void)
         return;
     }
 
-#ifndef ENABLE_FEAT_F4HWN
-    if (gEeprom.KEY_LOCK && gKeypadLocked > 0)
-    {   // tell user how to unlock the keyboard
-        UI_PrintString("Long press #", 0, LCD_WIDTH, 1, 8);
-        UI_PrintString("to unlock",    0, LCD_WIDTH, 3, 8);
-        ST7565_BlitFullScreen();
-        return;
-    }
-#else
     if (gEeprom.KEY_LOCK && gKeypadLocked > 0)
     {   // tell user how to unlock the keyboard
         uint8_t shift = 3;
@@ -576,13 +410,11 @@ void UI_DisplayMain(void)
         }
         */
     }
-#endif
 
     unsigned int activeTxVFO = gRxVfoIsActive ? gEeprom.RX_VFO : gEeprom.TX_VFO;
 
     for (unsigned int vfo_num = 0; vfo_num < 2; vfo_num++)
     {
-#ifdef ENABLE_FEAT_F4HWN
         const unsigned int line0 = 0;  // text screen line
         const unsigned int line1 = 4;
         unsigned int line;
@@ -598,17 +430,7 @@ void UI_DisplayMain(void)
         uint8_t           *p_line0    = gFrameBuffer[line + 0];
         uint8_t           *p_line1    = gFrameBuffer[line + 1];
         enum Vfo_txtr_mode mode       = VFO_MODE_NONE;      
-#else
-        const unsigned int line0 = 0;  // text screen line
-        const unsigned int line1 = 4;
-        const unsigned int line       = (vfo_num == 0) ? line0 : line1;
-        const bool         isMainVFO  = (vfo_num == gEeprom.TX_VFO);
-        uint8_t           *p_line0    = gFrameBuffer[line + 0];
-        uint8_t           *p_line1    = gFrameBuffer[line + 1];
-        enum Vfo_txtr_mode mode       = VFO_MODE_NONE;
-#endif
 
-#ifdef ENABLE_FEAT_F4HWN
     if (isMainOnly())
     {
         if (activeTxVFO != vfo_num)
@@ -616,18 +438,11 @@ void UI_DisplayMain(void)
             continue;
         }
     }
-#endif
 
-#ifdef ENABLE_FEAT_F4HWN
         if (activeTxVFO != vfo_num || isMainOnly())
-#else
-        if (activeTxVFO != vfo_num) // this is not active TX VFO
-#endif
         {
-#ifdef ENABLE_SCAN_RANGES
             if(gScanRangeStart) {
 
-#ifdef ENABLE_FEAT_F4HWN
                 //if(IS_FREQ_CHANNEL(gEeprom.ScreenChannel[0]) && IS_FREQ_CHANNEL(gEeprom.ScreenChannel[1])) {
                 if(IS_FREQ_CHANNEL(gEeprom.ScreenChannel[activeTxVFO])) {
 
@@ -651,58 +466,17 @@ void UI_DisplayMain(void)
                 {
                     gScanRangeStart = 0;
                 }
-#else
-                UI_PrintString("ScnRng", 5, 0, line, 8);
-                sprintf(String, "%3u.%05u", gScanRangeStart / 100000, gScanRangeStart % 100000);
-                UI_PrintStringSmallNormal(String, 56, 0, line);
-                sprintf(String, "%3u.%05u", gScanRangeStop / 100000, gScanRangeStop % 100000);
-                UI_PrintStringSmallNormal(String, 56, 0, line + 1);
-                continue;
-#endif
             }
-#endif
-
 
             if (gDTMF_InputMode
-#ifdef ENABLE_DTMF_CALLING
-                || gDTMF_CallState != DTMF_CALL_STATE_NONE || gDTMF_IsTx
-#endif
             ) {
                 char *pPrintStr = "";
                 // show DTMF stuff
-#ifdef ENABLE_DTMF_CALLING
-                char Contact[16];
-                if (!gDTMF_InputMode) {
-                    if (gDTMF_CallState == DTMF_CALL_STATE_CALL_OUT) {
-                        pPrintStr = DTMF_FindContact(gDTMF_String, Contact) ? Contact : gDTMF_String;
-                    } else if (gDTMF_CallState == DTMF_CALL_STATE_RECEIVED || gDTMF_CallState == DTMF_CALL_STATE_RECEIVED_STAY){
-                        pPrintStr = DTMF_FindContact(gDTMF_Callee, Contact) ? Contact : gDTMF_Callee;
-                    }else if (gDTMF_IsTx) {
-                        pPrintStr = gDTMF_String;
-                    }
-                }
-
-                UI_PrintString(pPrintStr, 2, 0, 2 + (vfo_num * 3), 8);
-
-                pPrintStr = "";
-                if (!gDTMF_InputMode) {
-                    if (gDTMF_CallState == DTMF_CALL_STATE_CALL_OUT) {
-                        pPrintStr = (gDTMF_State == DTMF_STATE_CALL_OUT_RSP) ? "CALL OUT(RSP)" : "CALL OUT";
-                    } else if (gDTMF_CallState == DTMF_CALL_STATE_RECEIVED || gDTMF_CallState == DTMF_CALL_STATE_RECEIVED_STAY) {
-                        sprintf(String, "CALL FRM:%s", (DTMF_FindContact(gDTMF_Caller, Contact)) ? Contact : gDTMF_Caller);
-                        pPrintStr = String;
-                    } else if (gDTMF_IsTx) {
-                        pPrintStr = (gDTMF_State == DTMF_STATE_TX_SUCC) ? "DTMF TX(SUCC)" : "DTMF TX";
-                    }
-                }
-                else
-#endif
                 {
                     sprintf(String, ">%s", gDTMF_InputBox);
                     pPrintStr = String;
                 }
 
-#ifdef ENABLE_FEAT_F4HWN
                 if (isMainOnly())
                 {
                     UI_PrintString(pPrintStr, 2, 0, 5, 8);
@@ -716,11 +490,6 @@ void UI_DisplayMain(void)
                     center_line = CENTER_LINE_IN_USE;
                     continue;
                 }
-#else
-                UI_PrintString(pPrintStr, 2, 0, 0 + (vfo_num * 3), 8);
-                center_line = CENTER_LINE_IN_USE;
-                continue;
-#endif
             }
 
             // highlight the selected/used VFO with a marker
@@ -748,11 +517,6 @@ void UI_DisplayMain(void)
         if (gCurrentFunction == FUNCTION_TRANSMIT)
         {   // transmitting
 
-#ifdef ENABLE_ALARM
-            if (gAlarmState == ALARM_STATE_SITE_ALARM)
-                mode = VFO_MODE_RX;
-            else
-#endif
             {
                 if (activeTxVFO == vfo_num)
                 {   // show the TX symbol
@@ -766,7 +530,6 @@ void UI_DisplayMain(void)
             mode = VFO_MODE_RX;
             //if (FUNCTION_IsRx() && gEeprom.RX_VFO == vfo_num) {
             if (FUNCTION_IsRx() && gEeprom.RX_VFO == vfo_num && VfoState[vfo_num] == VFO_STATE_NORMAL) {
-#ifdef ENABLE_FEAT_F4HWN
                 RxBlinkLed = 1;
                 RxBlinkLedCounter = 0;
                 RxLine = line;
@@ -779,11 +542,7 @@ void UI_DisplayMain(void)
                 {
                     RxBlink = 0;
                 }
-#else
-                UI_PrintStringSmallBold("RX", 8, 0, line);
-#endif
             }
-#ifdef ENABLE_FEAT_F4HWN
             else
             {
                 if(RxOnVfofrequency == frequency && !isMainOnly())
@@ -795,7 +554,6 @@ void UI_DisplayMain(void)
                 if(RxBlinkLed == 1)
                     RxBlinkLed = 2;
             }
-#endif
         }
 
         if (IS_MR_CHANNEL(gEeprom.ScreenChannel[vfo_num]))
@@ -810,18 +568,14 @@ void UI_DisplayMain(void)
         }
         else if (IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo_num]))
         {   // frequency mode
-            // show the frequency band number
             const unsigned int x = 2;
-            char * buf = gEeprom.VfoInfo[vfo_num].pRX->Frequency < _1GHz_in_KHz ? "" : "+";
-            sprintf(String, "F%u%s", 1 + gEeprom.ScreenChannel[vfo_num] - FREQ_CHANNEL_FIRST, buf);
-            UI_PrintStringSmallNormal(String, x, 0, line + 1);
+            UI_PrintStringSmallNormal("VFO", x, 0, line + 1);
         }
-#ifdef ENABLE_NOAA
         else
         {
             if (gInputBoxIndex == 0 || gEeprom.TX_VFO != vfo_num)
             {   // channel number
-                sprintf(String, "N%u", 1 + gEeprom.ScreenChannel[vfo_num] - NOAA_CHANNEL_FIRST);
+                sprintf(String, "W%u", 1 + gEeprom.ScreenChannel[vfo_num] - NOAA_CHANNEL_FIRST);
             }
             else
             {   // user entering channel number
@@ -829,18 +583,11 @@ void UI_DisplayMain(void)
             }
             UI_PrintStringSmallNormal(String, 7, 0, line + 1);
         }
-#endif
 
         // ************
 
         enum VfoState_t state = VfoState[vfo_num];
 
-#ifdef ENABLE_ALARM
-        if (gCurrentFunction == FUNCTION_TRANSMIT && gAlarmState == ALARM_STATE_SITE_ALARM) {
-            if (activeTxVFO == vfo_num)
-                state = VFO_STATE_ALARM;
-        }
-#endif
         if (state != VFO_STATE_NORMAL)
         {
             if (state < ARRAY_SIZE(VfoStateStr))
@@ -851,7 +598,6 @@ void UI_DisplayMain(void)
             const char * ascii = INPUTBOX_GetAscii();
             bool isGigaF = frequency>=_1GHz_in_KHz;
             sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
-#ifdef ENABLE_BIG_FREQ
             if(!isGigaF) {
                 // show the remaining 2 small frequency digits
                 UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
@@ -860,7 +606,6 @@ void UI_DisplayMain(void)
                 UI_DisplayFrequency(String, 32, line, false);
             }
             else
-#endif
             {
                 // show the frequency in the main font
                 UI_PrintString(String, 32, 0, line, 8);
@@ -879,9 +624,6 @@ void UI_DisplayMain(void)
             if (IS_MR_CHANNEL(gEeprom.ScreenChannel[vfo_num]))
             {   // it's a channel
 
-                #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                    if(gEeprom.MENU_LOCK == false) {
-                #endif
                 uint8_t countList = 0;
                 uint8_t shiftList = 0;
 
@@ -921,25 +663,10 @@ void UI_DisplayMain(void)
                     memcpy(p_line0 + 127 - (1 * 6), BITMAP_ScanListE, sizeof(BITMAP_ScanListE));
                 }
 
-                #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                {
-                    }
-                }
-                #endif
-
-                // compander symbol
-#ifndef ENABLE_BIG_FREQ
-                if (att.compander)
-                    memcpy(p_line0 + 120 + LCD_WIDTH, BITMAP_compand, sizeof(BITMAP_compand));
-#else
-                // TODO:  // find somewhere else to put the symbol
-#endif
-
                 switch (gEeprom.CHANNEL_DISPLAY_MODE)
                 {
                     case MDF_FREQUENCY: // show the channel frequency
                         sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
-#ifdef ENABLE_BIG_FREQ
                         if(frequency < _1GHz_in_KHz) {
                             // show the remaining 2 small frequency digits
                             UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
@@ -948,7 +675,6 @@ void UI_DisplayMain(void)
                             UI_DisplayFrequency(String, 32, line, false);
                         }
                         else
-#endif
                         {
                             // show the frequency in the main font
                             UI_PrintString(String, 32, 0, line, 8);
@@ -974,7 +700,6 @@ void UI_DisplayMain(void)
                             UI_PrintString(String, 32, 0, line, 8);
                         }
                         else {
-#ifdef ENABLE_FEAT_F4HWN
                             if (isMainOnly())
                             {
                                 UI_PrintString(String, 32, 0, line, 8);
@@ -989,11 +714,7 @@ void UI_DisplayMain(void)
                                     UI_PrintStringSmallNormal(String, 32 + 4, 0, line);     
                                 }
                             }
-#else
-                            UI_PrintStringSmallBold(String, 32 + 4, 0, line);
-#endif
 
-#ifdef ENABLE_FEAT_F4HWN
                             if (isMainOnly())
                             {
                                 sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
@@ -1015,10 +736,6 @@ void UI_DisplayMain(void)
                                 sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
                                 UI_PrintStringSmallNormal(String, 32 + 4, 0, line + 1);
                             }
-#else                           // show the channel frequency below the channel number/name
-                            sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
-                            UI_PrintStringSmallNormal(String, 32 + 4, 0, line + 1);
-#endif
                         }
 
                         break;
@@ -1028,7 +745,6 @@ void UI_DisplayMain(void)
             {   // frequency mode
                 sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
 
-#ifdef ENABLE_BIG_FREQ
                 if(frequency < _1GHz_in_KHz) {
                     // show the remaining 2 small frequency digits
                     UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
@@ -1037,20 +753,11 @@ void UI_DisplayMain(void)
                     UI_DisplayFrequency(String, 32, line, false);
                 }
                 else
-#endif
                 {
                     // show the frequency in the main font
                     UI_PrintString(String, 32, 0, line, 8);
                 }
 
-                // show the channel symbols
-                const ChannelAttributes_t att = gMR_ChannelAttributes[gEeprom.ScreenChannel[vfo_num]];
-                if (att.compander)
-#ifdef ENABLE_BIG_FREQ
-                    memcpy(p_line0 + 120, BITMAP_compand, sizeof(BITMAP_compand));
-#else
-                    memcpy(p_line0 + 120 + LCD_WIDTH, BITMAP_compand, sizeof(BITMAP_compand));
-#endif
             }
         }
 
@@ -1086,11 +793,6 @@ void UI_DisplayMain(void)
             else
             if (mode == VFO_MODE_RX)
             {   // RX signal level
-                #ifndef ENABLE_RSSI_BAR
-                    // bar graph
-                    if (gVFO_RSSI_bar_level[vfo_num] > 0)
-                        Level = gVFO_RSSI_bar_level[vfo_num];
-                #endif
             }
             if(Level >= 0)
                 DrawSmallAntennaAndBars(p_line1 + LCD_WIDTH, Level);
@@ -1103,25 +805,17 @@ void UI_DisplayMain(void)
 
         // show the modulation symbol
         const char * s = "";
-#ifdef ENABLE_FEAT_F4HWN
         const char * t = "";
-#endif
         const ModulationMode_t mod = vfoInfo->Modulation;
         switch (mod){
             case MODULATION_FM: {
                 const FREQ_Config_t *pConfig = (mode == VFO_MODE_TX) ? vfoInfo->pTX : vfoInfo->pRX;
                 const unsigned int code_type = pConfig->CodeType;
-#ifdef ENABLE_FEAT_F4HWN
                 const char *code_list[] = {"", "CT", "DC", "DC"};
-#else
-                const char *code_list[] = {"", "CT", "DCS", "DCR"};
-#endif
                 if (code_type < ARRAY_SIZE(code_list))
                     s = code_list[code_type];
-#ifdef ENABLE_FEAT_F4HWN
                 if(gCurrentFunction != FUNCTION_TRANSMIT || activeTxVFO != vfo_num)
                     t = gModulationStr[mod];
-#endif
                 break;
             }
             default:
@@ -1213,7 +907,7 @@ void UI_DisplayMain(void)
 
             if (gSetting_set_gui)
             {
-                const char pwr_short[][3] = {"L1", "L2", "L3", "L4", "L5", "M", "H"};
+                const char pwr_short[][3] = {"L1", "L2", "L3", "L4", "L", "M", "H"};
                 //sprintf(String, "%s", pwr_short[currentPower]);
                 //UI_PrintStringSmallNormal(String, LCD_WIDTH + 42, 0, line + 1);
                 UI_PrintStringSmallNormal(pwr_short[currentPower], LCD_WIDTH + 42, 0, line + 1);
@@ -1222,7 +916,7 @@ void UI_DisplayMain(void)
             }
             else
             {
-                const char pwr_long[][5] = {"LOW1", "LOW2", "LOW3", "LOW4", "LOW5", "MID", "HIGH"};
+                const char pwr_long[][5] = {"LOW1", "LOW2", "LOW3", "LOW4", "LOW", "MID", "HIGH"};
                 //sprintf(String, "%s", pwr_long[currentPower]);
                 //GUI_DisplaySmallest(String, 24, line == 0 ? 17 : 49, false, true);
                 GUI_DisplaySmallest(pwr_long[currentPower], 24, line == 0 ? 17 : 49, false, true);
@@ -1236,18 +930,9 @@ void UI_DisplayMain(void)
 
         if (vfoInfo->freq_config_RX.Frequency != vfoInfo->freq_config_TX.Frequency)
         {   // show the TX offset symbol
-            int i = vfoInfo->TX_OFFSET_FREQUENCY_DIRECTION % 3;
+            const int i = vfoInfo->freq_config_TX.Frequency > vfoInfo->freq_config_RX.Frequency ? 1 : 2;
 
-            #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                const char dir_list[][2] = {"", "+", "-", "D"};
-
-                if(gTxVfo->TX_OFFSET_FREQUENCY_DIRECTION != 0 && gTxVfo->pTX == &gTxVfo->freq_config_RX && !vfoInfo->FrequencyReverse)
-                {
-                    i = 3;
-                }
-            #else
                 const char dir_list[][2] = {"", "+", "-"};
-            #endif
 
 #if ENABLE_FEAT_F4HWN
         if (gSetting_set_gui)
@@ -1256,18 +941,7 @@ void UI_DisplayMain(void)
         }
         else
         {
-            #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-            if(i == 3)
-            {
-                GUI_DisplaySmallest(dir_list[i], 43, line == 0 ? 17 : 49, false, true);
-            }
-            else
-            {
-            #endif
             UI_PrintStringSmallNormal(dir_list[i], LCD_WIDTH + 41, 0, line + 1);
-            #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-            }
-            #endif
         }
 #else
             UI_PrintStringSmallNormal(dir_list[i], LCD_WIDTH + 54, 0, line + 1);
@@ -1292,7 +966,6 @@ void UI_DisplayMain(void)
 #endif
 
 #if ENABLE_FEAT_F4HWN
-        #ifdef ENABLE_FEAT_F4HWN_NARROWER
             bool narrower = 0;
 
             if(vfoInfo->CHANNEL_BANDWIDTH == BANDWIDTH_NARROW && gSetting_set_nfm == 1)
@@ -1310,36 +983,11 @@ void UI_DisplayMain(void)
                 const char *bandWidthNames[] = {"WIDE", "NAR", "NAR+"};
                 GUI_DisplaySmallest(bandWidthNames[vfoInfo->CHANNEL_BANDWIDTH + narrower], 91, line == 0 ? 17 : 49, false, true);
             }
-        #else
-            if (gSetting_set_gui)
-            {
-                const char *bandWidthNames[] = {"W", "N"};
-                UI_PrintStringSmallNormal(bandWidthNames[vfoInfo->CHANNEL_BANDWIDTH], LCD_WIDTH + 80, 0, line + 1);
-            }
-            else
-            {
-                const char *bandWidthNames[] = {"WIDE", "NAR"};
-                GUI_DisplaySmallest(bandWidthNames[vfoInfo->CHANNEL_BANDWIDTH], 91, line == 0 ? 17 : 49, false, true);
-            }
-        #endif
 #else
         if (vfoInfo->CHANNEL_BANDWIDTH == BANDWIDTH_NARROW)
             UI_PrintStringSmallNormal("N", LCD_WIDTH + 70, 0, line + 1);
 #endif
 
-#ifdef ENABLE_DTMF_CALLING
-        // show the DTMF decoding symbol
-        if (vfoInfo->DTMF_DECODING_ENABLE || gSetting_KILLED)
-            UI_PrintStringSmallNormal("DTMF", LCD_WIDTH + 78, 0, line + 1);
-#endif
-
-#ifndef ENABLE_FEAT_F4HWN
-        // show the audio scramble symbol
-        if (vfoInfo->SCRAMBLING_TYPE > 0 && gSetting_ScrambleEnable)
-            UI_PrintStringSmallNormal("SCR", LCD_WIDTH + 106, 0, line + 1);
-#endif
-
-#ifdef ENABLE_FEAT_F4HWN
         /*
         if(isMainVFO)   
         {
@@ -1379,122 +1027,30 @@ void UI_DisplayMain(void)
                 GUI_DisplaySmallest(String, 110, line == 0 ? 17 : 49, false, true);
            }
         }
-#endif
     }
-
-#ifdef ENABLE_AGC_SHOW_DATA
-    center_line = CENTER_LINE_IN_USE;
-    UI_MAIN_PrintAGC(false);
-#endif
 
     if (center_line == CENTER_LINE_NONE)
     {   // we're free to use the middle line
 
         const bool rx = FUNCTION_IsRx();
 
-#ifdef ENABLE_AUDIO_BAR
         if (gSetting_mic_bar && gCurrentFunction == FUNCTION_TRANSMIT) {
             center_line = CENTER_LINE_AUDIO_BAR;
             UI_DisplayAudioBar();
         }
         else
-#endif
 
-#if defined(ENABLE_AM_FIX) && defined(ENABLE_AM_FIX_SHOW_DATA)
-        if (rx && gEeprom.VfoInfo[gEeprom.RX_VFO].Modulation == MODULATION_AM && gSetting_AM_fix)
-        {
-            if (gScreenToDisplay != DISPLAY_MAIN
-#ifdef ENABLE_DTMF_CALLING
-                || gDTMF_CallState != DTMF_CALL_STATE_NONE
-#endif
-                )
-                return;
-
-            center_line = CENTER_LINE_AM_FIX_DATA;
-            AM_fix_print_data(gEeprom.RX_VFO, String);
-            UI_PrintStringSmallNormal(String, 2, 0, 3);
-        }
-        else
-#endif
-
-#ifdef ENABLE_RSSI_BAR
         if (rx) {
             center_line = CENTER_LINE_RSSI;
             DisplayRSSIBar(false);
         }
         else
-#endif
         if (rx || gCurrentFunction == FUNCTION_FOREGROUND || gCurrentFunction == FUNCTION_POWER_SAVE)
         {
-            #if 1
-                if (gSetting_live_DTMF_decoder && gDTMF_RX_live[0] != 0)
-                {   // show live DTMF decode
-                    const unsigned int len = strlen(gDTMF_RX_live);
-                    const unsigned int idx = (len > (17 - 5)) ? len - (17 - 5) : 0;  // limit to last 'n' chars
 
-                    if (gScreenToDisplay != DISPLAY_MAIN
-#ifdef ENABLE_DTMF_CALLING
-                        || gDTMF_CallState != DTMF_CALL_STATE_NONE
-#endif
-                        )
-                        return;
-
-                    center_line = CENTER_LINE_DTMF_DEC;
-
-                    sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
-#ifdef ENABLE_FEAT_F4HWN
-                    if (isMainOnly())
-                    {
-                        UI_PrintStringSmallNormal(String, 2, 0, 5);
-                    }
-                    else
-                    {
-                        UI_PrintStringSmallNormal(String, 2, 0, 3);
-                    }
-#else
-                    UI_PrintStringSmallNormal(String, 2, 0, 3);
-
-#endif
-                }
-            #else
-                if (gSetting_live_DTMF_decoder && gDTMF_RX_index > 0)
-                {   // show live DTMF decode
-                    const unsigned int len = gDTMF_RX_index;
-                    const unsigned int idx = (len > (17 - 5)) ? len - (17 - 5) : 0;  // limit to last 'n' chars
-
-                    if (gScreenToDisplay != DISPLAY_MAIN ||
-                        gDTMF_CallState != DTMF_CALL_STATE_NONE)
-                        return;
-
-                    center_line = CENTER_LINE_DTMF_DEC;
-
-                    sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
-                    UI_PrintStringSmallNormal(String, 2, 0, 3);
-                }
-            #endif
-
-#ifdef ENABLE_SHOW_CHARGE_LEVEL
-            else if (gChargingWithTypeC)
-            {   // charging .. show the battery state
-                if (gScreenToDisplay != DISPLAY_MAIN
-#ifdef ENABLE_DTMF_CALLING
-                    || gDTMF_CallState != DTMF_CALL_STATE_NONE
-#endif
-                    )
-                    return;
-
-                center_line = CENTER_LINE_CHARGE_DATA;
-
-                sprintf(String, "Charge %u.%02uV %u%%",
-                    gBatteryVoltageAverage / 100, gBatteryVoltageAverage % 100,
-                    BATTERY_VoltsToPercent(gBatteryVoltageAverage));
-                UI_PrintStringSmallNormal(String, 2, 0, 3);
-            }
-#endif
         }
     }
 
-#ifdef ENABLE_FEAT_F4HWN
     //#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
     //if(gEeprom.MENU_LOCK == false)
     //{
@@ -1511,7 +1067,6 @@ void UI_DisplayMain(void)
     //#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
     //}
     //#endif
-#endif
 
     ST7565_BlitFullScreen();
 }

@@ -6,7 +6,8 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
-What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, and `K` as the last of 16 bytes.
+What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
+switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp), and `K`, the last of 16 bytes.
 Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, middle, high, user), 4 busy lock, 5-6 finer low power,
 7 may transmit outside the plan. Attributes: bits 0-2 band, 3 scan list 3, 4-5 compander, 6 scan list 2, 7 scan list 1.
@@ -22,6 +23,8 @@ and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The 
 needed, and a locked radio only does monitor, flashlight, light and unlock. EXIT has a function of its own only when there was
 nothing to leave.
 
+**Menu** (`ui/menu.c`, `app/menu.c`): one table has the choices of every item, their texts and where the value is kept.
+
 **Zones** (`radio.c`, `RADIO_NextInZone`): the scan list that is chosen also limits Up, Down and the channel list. An empty one
 counts as all channels.
 
@@ -32,12 +35,12 @@ EEPROM 0x1D00, 20 x 10 letters.
 
 **Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs.
 
-**Off or left out for room**: Aircopy, alarm, 1750 Hz tone, DTMF calling, the game, the scrambler (not allowed on amateur bands).
+**Off or left out**: Aircopy, alarm, 1750 Hz tone, DTMF calling, codes and decoder, PTT ID, compander, priority channels, the game, the scrambler (not allowed on amateur bands).
 
-**Size**: 61,380 of 61,440 bytes.
+**Size**: 59,420 of 61,440 bytes.
 
 ## Tests (emulator)
 
-Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); when it transmits (`emulator/test.py`); spectrum,
+Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); what the menu changes (`emulator/menu.py`); when it transmits (`emulator/test.py`); spectrum,
 FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS; more than an hour of random keys, also with an empty and with a random
 memory, without a fault and with the calibration unchanged.
