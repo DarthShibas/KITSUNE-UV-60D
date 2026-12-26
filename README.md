@@ -22,9 +22,17 @@ It works like the other KITSUNE and MIKA radios now:
 
 The first start sets the standard buttons and All channels. Your channels and other settings stay.
 
+## New in v1.3
+
+- **FM radio** with the same keys as all MIKA and KITSUNE radios (below), 20 stations with names, signal bars and a dial. KITSUNE CPS
+  has them on the FM memory page. The automatic scan that erased all stored stations is gone
+- **Spectrum**: measures how long the signal meter needs on each band and holds the receiver's gain still, so the bars and the
+  dotted line stay put. Up or Down pressed before the first picture is done is remembered
+- **Scan**: EXIT or MENU ends it on the station you hear, or else on the channel it is at. Before, it went back to the last station heard
+
 ## Install it (Mac)
 
-1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.24 or later and choose **KSUN UV60D** at the top left.
+1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.26 or later and choose **KSUN UV60D** at the top left.
 2. **Firmware > Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are in it.
 3. Switch the radio off. Hold **PTT** and switch it on: the lamp at the top lights and the screen stays dark. Let PTT go.
 4. **Install KITSUNE v2.0**, and don't touch the cable until it is finished. It takes about half a minute.
@@ -89,6 +97,9 @@ In the channel list, a digit jumps: 1 to channel 20, 2 to 40, 9 to 180.
 
 In the spectrum: **2/5** band, **6/9** how strong a signal has to be, **3** FM or AM, **7** go on looking, **MENU** take along,
 **EXIT** leave.
+
+In the FM radio: **Up/Down** 0.1 MHz, or the next station of the list; held, they look for a station. **\*** the next station up,
+**#** list or frequency, **MENU** saves the station or takes it out, digits type a frequency, **EXIT** off.
 
 Hidden menu items (transmit plan, battery adjustment, reset): hold PTT and side key 1 while switching on.
 

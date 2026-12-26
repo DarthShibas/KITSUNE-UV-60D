@@ -25,7 +25,8 @@ nothing to leave.
 **Zones** (`radio.c`, `RADIO_NextInZone`): the scan list that is chosen also limits Up, Down and the channel list. An empty one
 counts as all channels.
 
-**Scan** (`app/chFrScanner.c`): it ends where it is.
+**Scan** (`app/chFrScanner.c`): it ends where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, names at
+EEPROM 0x1D00, 20 x 10 letters.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 
@@ -33,7 +34,7 @@ counts as all channels.
 
 **Off or left out for room**: Aircopy, alarm, 1750 Hz tone, DTMF calling, the game, the scrambler (not allowed on amateur bands).
 
-**Size**: 61,040 of 61,440 bytes.
+**Size**: 61,380 of 61,440 bytes.
 
 ## Tests (emulator)
 

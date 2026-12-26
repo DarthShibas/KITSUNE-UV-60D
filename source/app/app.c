@@ -1591,6 +1591,8 @@ void APP_TimeSlice500ms(void)
     // Skipped authentic device check
 
 #ifdef ENABLE_FMRADIO
+    if (gFmRadioMode && gScreenToDisplay == DISPLAY_FM && gFM_ScanState == FM_SCAN_OFF)
+        gUpdateDisplay = true;	// its signal bars
     if (gFmRadioCountdown_500ms > 0)
     {
         gFmRadioCountdown_500ms--;

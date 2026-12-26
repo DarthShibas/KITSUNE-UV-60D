@@ -28,26 +28,28 @@ enum {
     FM_SCAN_OFF = 0U,
 };
 
-extern uint16_t          gFM_Channels[20];
+#define FM_LOW      875
+#define FM_HIGH     1080
+#define FM_STATIONS 20
+#define FM_NAMES    0x1D00	// in the EEPROM
+#define FM_NAMELEN  10
+
+extern uint16_t          gFM_Channels[FM_STATIONS];
 extern bool              gFmRadioMode;
 extern uint8_t           gFmRadioCountdown_500ms;
 extern volatile uint16_t gFmPlayCountdown_10ms;
 extern volatile int8_t   gFM_ScanState;
-extern bool              gFM_AutoScan;
-extern uint8_t           gFM_ChannelPosition;
-// Doubts about          whether this should be signed or not
-extern uint16_t          gFM_FrequencyDeviation;
-extern bool              gFM_FoundFrequency;
 extern uint16_t          gFM_RestoreCountdown_10ms;
+extern const char       *gFM_Note;
 
 bool    FM_CheckValidChannel(uint8_t Channel);
 // returns first valid channel starting at Channel
 uint8_t FM_FindNextChannel(uint8_t Channel, uint8_t Direction);
+int     FM_Stored(void);
+void    FM_GetName(char *s, uint8_t Channel);	// 14 bytes
 int     FM_ConfigureChannelState(void);
 void    FM_TurnOff(void);
-void    FM_EraseChannels(void);
 
-void    FM_Tune(uint16_t Frequency, int8_t Step, bool bFlag);
 void    FM_PlayAndUpdate(void);
 int     FM_CheckFrequencyLock(uint16_t Frequency, uint16_t LowerLimit);
 

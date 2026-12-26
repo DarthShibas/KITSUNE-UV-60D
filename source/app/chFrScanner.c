@@ -25,7 +25,6 @@ typedef enum {
 scan_next_chan_t    currentScanList;
 uint8_t             initialCROSS_BAND_RX_TX;
 
-
 static void NextFreqChannel(void);
 static void NextMemChannel(void);
 
@@ -159,13 +158,19 @@ void CHFRSCANNER_Stop(void)
     
     gScanStateDir = SCAN_OFF;
 
-    // it ends where it is: on the station that is heard, or else on the channel it has come to
+    // stays where the scan is: on the station it has found, or else on the channel or frequency it is at
     if (IS_MR_CHANNEL(gNextMrChannel)) {
+        gEeprom.MrChannel[gEeprom.RX_VFO]     = gNextMrChannel;
+        gEeprom.ScreenChannel[gEeprom.RX_VFO] = gNextMrChannel;
+        RADIO_ConfigureChannel(gEeprom.RX_VFO, VFO_CONFIGURE_RELOAD);
         SETTINGS_SaveVfoIndices();
         gUpdateStatus = true;
     }
-    else
+    else {
+        RADIO_ApplyOffset(gRxVfo);
+        RADIO_ConfigureSquelchAndOutputPower(gRxVfo);
         SETTINGS_SaveChannel(gRxVfo->CHANNEL_SAVE, gEeprom.RX_VFO, gRxVfo, 1);
+    }
 
     #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         gEeprom.CURRENT_STATE = 0;

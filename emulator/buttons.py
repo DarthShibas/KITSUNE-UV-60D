@@ -1,4 +1,4 @@
-# What every button does. buttons.py, after build.sh and gcc -O2 -w -o emu emuk5.c
+# What every button does. buttons.py, after build.sh and gcc -O2 -w -o emu emuk5.c -lm
 from keys import *
 bad=0
 def t(name,got,want):

@@ -19,4 +19,7 @@ void CHFRSCANNER_Stop(void);
 void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_direction);
 void CHFRSCANNER_ContinueScanning(void);
 
+#ifdef ENABLE_FEAT_F4HWN
+#endif
+
 #endif
