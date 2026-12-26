@@ -153,6 +153,8 @@ extern VfoState_t     VfoState[2];
 
 bool     RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList);
 uint8_t  RADIO_FindNextChannel(uint8_t ChNum, int8_t Direction, bool bCheckScanList, uint8_t RadioNum);
+uint8_t  RADIO_NextInZone(uint8_t Channel, int8_t Direction);
+#define ZONE(x) ((x) == 0 ? 5 : (x) == 5 ? 0 : (x))    // as shown (0: all channels) and as stored (5), both ways
 void     RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t Frequency);
 uint8_t  RADIO_PowerCode(uint8_t power);
 bool     RADIO_TxAllowed(const VFO_Info_t *vfo);

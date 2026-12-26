@@ -2,19 +2,34 @@
 
 # KITSUNE for the KSUN UV60D
 
-Firmware v1.2 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
+Firmware v2.0 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
 Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator only, not yet on a real radio.** Use at your own risk and make the backup first.
+> **v2.0 has been tested in an emulator only, not yet on a real radio.** Use at your own risk and make the backup first.
+
+## New in v2.0
+
+It works like the other KITSUNE and MIKA radios now:
+
+- **Each key held down does what is printed on it**, and F then the key does the same
+- `*` scans, EXIT changes between channels and VFO, holding M opens the channel list, holding `*` the spectrum
+- **Every button can be changed**, in the radio's menu or on the Buttons page of KITSUNE CPS. All settings are in the CPS too
+- **Zones:** the three scan lists now keep Up and Down, the channel list and the scan inside a group of channels. No channel has to
+  be in one, and All channels is always there. The top line shows the zone, for example Z1
+- **A scan ends where it is:** EXIT stays on the station that is heard, or else on the channel it is at. Up and Down go on in that
+  direction. Before, it could jump back
+- The menu has the names and the order of the other radios
+
+The first start sets the standard buttons and All channels. Your channels and other settings stay.
 
 ## Install it (Mac)
 
-1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.3 or later and choose **KSUN UV60D** at the top left.
+1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.24 or later and choose **KSUN UV60D** at the top left.
 2. **Firmware > Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are in it.
 3. Switch the radio off. Hold **PTT** and switch it on: the lamp at the top lights and the screen stays dark. Let PTT go.
-4. **Install KITSUNE v1.2**, and don't touch the cable until it is finished. It takes about half a minute.
+4. **Install KITSUNE v2.0**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v1.2_UV60D.bin](firmware/KITSUNE_v1.2_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.0_UV60D.bin](firmware/KITSUNE_v2.0_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 The update mode is never overwritten: if something goes wrong, repeat from step 3.
 
 **Going back:** install egzumer's or another firmware's .bin the same way. The radio can't be asked for the firmware that is on it.
@@ -27,9 +42,9 @@ The update mode is never overwritten: if something goes wrong, repeat from step 
 - **Menus in plain words**, with the value below the name. They close by themselves after 20 seconds
 - **Spectrum** of whole bands: 10 m, 6 m, FM radio, air, 2 m, two emergency bands, weather, 1.25 m, 70 cm (420 to 480 MHz), GMRS, 33 cm, 23 cm.
   Up and Down go to the next real signal and listen to it; MENU takes it along
-- **Channel list** with the names
+- **Channel list** with the names, of the zone that is chosen
 - Weather stations, FM radio with memories, FM, AM with corrected gain and SSB receive (USB), 18 to 620 and 840 to 1300 MHz
-- Three scan lists; EXIT stays on the last channel that was active
+- Three zones, which are also the scan lists
 - VOX, tone finder, frequency finder, squelch and step on the keys, five low power steps, timers for receiving and transmitting,
   signal meter in dBm, flashlight, DTMF, roger beep, battery saver, automatic switch-off
 
@@ -44,16 +59,31 @@ Transmit only where you are licensed to.
 
 ## Keys
 
-**F is the # key.** Press F, then:
+These are the standard ones. The Buttons page of KITSUNE CPS and the menu from 64 on change them.
 
-| | | | |
-|---|---|---|---|
-| **0** FM radio | **1** copy channel to VFO | **2** other side | **3** VFO or channel |
-| **4** find a frequency nearby | **5** spectrum | **6** power | **7** weather |
-| **8** light always on | **9** light back to normal | **\*** find a tone | **Up/Down** squelch |
+| Key | Press | Hold |
+|---|---|---|
+| Side key 1 | Monitor | Flashlight |
+| Side key 2 | Scan | Zones |
+| M | Menu | Channel list |
+| Up, Down | Channel or frequency | Keeps going |
+| EXIT | Back; channels or VFO | DTMF code |
+| 1 Band | Digit | Next band; copies a channel into the VFO |
+| 2 A/B | Digit | Other side |
+| 3 VFO/MR | Digit | Channels or VFO |
+| 4 FC | Digit | Copies a frequency nearby |
+| 5 NOAA | Digit | Weather |
+| 6 H/M/L | Digit | Power |
+| 7 VOX | Digit | VOX |
+| 8 R | Digit | Swaps transmit and receive frequency |
+| 9 Call | Digit | Call channel |
+| 0 FM | Digit | FM radio |
+| `*` Scan | Scan | Spectrum |
+| F `#` | Then a digit: the same as holding it | Lock |
 
-Held down: **0** channel list, **5** scan lists of the channel, **7** VOX, **8** swap transmit and receive frequency,
-**9** call channel, **\*** scan, **F** key lock.
+F then Up or Down changes the squelch, F then a side key the step, F then `*` finds a tone.
+
+While it scans, 0 to 3 choose the zone (0: all channels) and holding M leaves the channel out until the radio is switched off.
 
 In the channel list, a digit jumps: 1 to channel 20, 2 to 40, 9 to 180.
 

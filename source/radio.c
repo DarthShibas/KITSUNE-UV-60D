@@ -103,9 +103,8 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
         return false;
     }
 
-    //return true;
-
-    // I don't understand what this code is for...
+    if (scanList == 0 || scanList == 4)     // these have no channels that come first
+        return true;
     
     const uint8_t PriorityCh1 = gEeprom.SCANLIST_PRIORITY_CH1[scanList - 1];
     const uint8_t PriorityCh2 = gEeprom.SCANLIST_PRIORITY_CH2[scanList - 1];
@@ -128,6 +127,21 @@ uint8_t RADIO_FindNextChannel(uint8_t Channel, int8_t Direction, bool bCheckScan
     }
 
     return 0xFF;
+}
+
+uint8_t RADIO_NextInZone(uint8_t Channel, int8_t Direction)    // of the zone that is chosen. An empty one counts as all channels
+{
+    const uint8_t zone = gEeprom.SCAN_LIST_DEFAULT, start = Channel;
+    for (unsigned int i = 0; i < 200; i++, Channel += Direction) {
+        Channel = RADIO_FindNextChannel(Channel, Direction, false, 0);
+        if (Channel == 0xFF)
+            break;
+        const ChannelAttributes_t att = gMR_ChannelAttributes[Channel];
+        const uint8_t in = att.scanlist1 | att.scanlist2 << 1 | att.scanlist3 << 2;
+        if (zone > 4 || (zone == 0 ? !in : zone == 4 ? in : in >> (zone - 1) & 1))
+            return Channel;
+    }
+    return RADIO_FindNextChannel(start, Direction, false, 0);
 }
 
 void RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t Frequency)

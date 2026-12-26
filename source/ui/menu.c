@@ -43,75 +43,89 @@
 
 // The names, one after the other, and what each one is
 static const char menuNames[] =
+    "Squelch\0"
     "Step\0"
     "Power\0"
-    "RX DCS\0"
-    "RX CTCSS\0"
-    "TX DCS\0"
-    "TX CTCSS\0"
-    "Offset direction\0"
-    "Offset\0"
     "Bandwidth\0"
-    "Busy lock\0"
-    "Compander\0"
     "Mode\0"
-    "TX lock\0"
-    "In Scan List 1\0"
-    "In Scan List 2\0"
-    "In Scan List 3\0"
-    "Save channel\0"
-    "Delete channel\0"
+    "RX CTCSS\0"
+    "RX DCS\0"
+    "TX CTCSS\0"
+    "TX DCS\0"
+    "Repeater shift\0"
+    "Shift offset\0"
+    "Save to channel\0"
     "Channel name\0"
-    "Scan List\0"
-    "Scan List 1\0"
-    "Scan List 2\0"
-    "Scan List 3\0"
-    "Scan resume\0"
-    "Side key 1\0"
-    "Side 1 long\0"
-    "Side key 2\0"
-    "Side 2 long\0"
-    "Menu key long\0"
-    "Key lock\0"
-    "TX time-out\0"
-    "Battery save\0"
-    "Battery text\0"
-    "Mic gain\0"
-    "Mic level bar\0"
-    "Channel shows\0"
-    "Start picture\0"
-    "Light time\0"
-    "Light low\0"
-    "Light high\0"
-    "Light on TX RX\0"
-    "Key beep\0"
-    "Roger beep\0"
-    "Tail silencer\0"
-    "Repeater tail\0"
+    "Delete channel\0"
+    "TX lock\0"
+    "Compander\0"
+    "In zone 1\0"
+    "In zone 2\0"
+    "In zone 3\0"
+    "Zone\0"
+    "Zone 1 first\0"
+    "Zone 2 first\0"
+    "Zone 3 first\0"
+    "Scan resumes\0"
+    "Dual watch\0"
+    "Weather alert\0"
     "Call channel\0"
+    "Busy lock\0"
+    "Quiet tail\0"
+    "Repeater tail\0"
+    "TX time limit\0"
+    "Time limit alert\0"
+    "End of TX alert\0"
+    "User power\0"
+    "PTT mode\0"
+    "VOX\0"
+    "Microphone\0"
+    "Mic level bar\0"
+    "Roger beep\0"
     "DTMF up code\0"
     "DTMF down code\0"
     "DTMF PTT ID\0"
     "DTMF sidetone\0"
     "DTMF delay\0"
     "DTMF decoder\0"
-    "VOX\0"
-    "About\0"
-    "Two sides\0"
-    "Squelch\0"
-    "User power\0"
-    "PTT mode\0"
-    "Time-out alert\0"
-    "End of TX beep\0"
+    "Light\0"
+    "Brightness\0"
+    "Standby light\0"
+    "Light on TX RX\0"
     "Contrast\0"
     "Invert screen\0"
-    "Lock covers\0"
     "Signal meter\0"
     "Digits\0"
     "RX TX timer\0"
+    "Channels show\0"
+    "Start picture\0"
+    "Battery text\0"
+    "Key beep\0"
+    "Battery saver\0"
     "Switch off\0"
     "Narrow width\0"
-    "Weather watch\0"
+    "Key lock\0"
+    "Lock covers\0"
+    "Side key 1\0"
+    "Hold side key 1\0"
+    "Side key 2\0"
+    "Hold side key 2\0"
+    "Hold MENU\0"
+    "Hold 0\0"
+    "Hold 1\0"
+    "Hold 2\0"
+    "Hold 3\0"
+    "Hold 4\0"
+    "Hold 5\0"
+    "Hold 6\0"
+    "Hold 7\0"
+    "Hold 8\0"
+    "Hold 9\0"
+    "Press *\0"
+    "Hold *\0"
+    "Press EXIT\0"
+    "Hold EXIT\0"
+    "About\0"
     "TX plan\0"
     "350-400 MHz\0"
     "Battery adjust\0"
@@ -119,75 +133,89 @@ static const char menuNames[] =
     "Reset\0"
     "";
 static const uint8_t menuIds[] = {
+    MENU_SQL,
     MENU_STEP,
     MENU_TXP,
-    MENU_R_DCS,
+    MENU_W_N,
+    MENU_AM,
     MENU_R_CTCS,
-    MENU_T_DCS,
+    MENU_R_DCS,
     MENU_T_CTCS,
+    MENU_T_DCS,
     MENU_SFT_D,
     MENU_OFFSET,
-    MENU_W_N,
-    MENU_BCL,
-    MENU_COMPAND,
-    MENU_AM,
+    MENU_MEM_CH,
+    MENU_MEM_NAME,
+    MENU_DEL_CH,
     MENU_TX_LOCK,
+    MENU_COMPAND,
     MENU_S_ADD1,
     MENU_S_ADD2,
     MENU_S_ADD3,
-    MENU_MEM_CH,
-    MENU_DEL_CH,
-    MENU_MEM_NAME,
     MENU_S_LIST,
     MENU_SLIST1,
     MENU_SLIST2,
     MENU_SLIST3,
     MENU_SC_REV,
-    MENU_F1SHRT,
-    MENU_F1LONG,
-    MENU_F2SHRT,
-    MENU_F2LONG,
-    MENU_MLONG,
-    MENU_AUTOLK,
-    MENU_TOT,
-    MENU_SAVE,
-    MENU_BAT_TXT,
-    MENU_MIC,
-    MENU_MIC_BAR,
-    MENU_MDF,
-    MENU_PONMSG,
-    MENU_ABR,
-    MENU_ABR_MIN,
-    MENU_ABR_MAX,
-    MENU_ABR_ON_TX_RX,
-    MENU_BEEP,
-    MENU_ROGER,
+    MENU_TDR,
+    MENU_NOAA_S,
+    MENU_1_CALL,
+    MENU_BCL,
     MENU_STE,
     MENU_RP_STE,
-    MENU_1_CALL,
+    MENU_TOT,
+    MENU_SET_TOT,
+    MENU_SET_EOT,
+    MENU_SET_PWR,
+    MENU_SET_PTT,
+    MENU_VOX,
+    MENU_MIC,
+    MENU_MIC_BAR,
+    MENU_ROGER,
     MENU_UPCODE,
     MENU_DWCODE,
     MENU_PTT_ID,
     MENU_D_ST,
     MENU_D_PRE,
     MENU_D_LIVE_DEC,
-    MENU_VOX,
-    MENU_VOL,
-    MENU_TDR,
-    MENU_SQL,
-    MENU_SET_PWR,
-    MENU_SET_PTT,
-    MENU_SET_TOT,
-    MENU_SET_EOT,
+    MENU_ABR,
+    MENU_ABR_MAX,
+    MENU_ABR_MIN,
+    MENU_ABR_ON_TX_RX,
     MENU_SET_CTR,
     MENU_SET_INV,
-    MENU_SET_LCK,
     MENU_SET_MET,
     MENU_SET_GUI,
     MENU_SET_TMR,
+    MENU_MDF,
+    MENU_PONMSG,
+    MENU_BAT_TXT,
+    MENU_BEEP,
+    MENU_SAVE,
     MENU_SET_OFF,
     MENU_SET_NFM,
-    MENU_NOAA_S,
+    MENU_AUTOLK,
+    MENU_SET_LCK,
+    MENU_F1SHRT,
+    MENU_F1LONG,
+    MENU_F2SHRT,
+    MENU_F2LONG,
+    MENU_MLONG,
+    MENU_MLONG + 1,
+    MENU_MLONG + 2,
+    MENU_MLONG + 3,
+    MENU_MLONG + 4,
+    MENU_MLONG + 5,
+    MENU_MLONG + 6,
+    MENU_MLONG + 7,
+    MENU_MLONG + 8,
+    MENU_MLONG + 9,
+    MENU_MLONG + 10,
+    MENU_MLONG + 11,
+    MENU_MLONG + 12,
+    MENU_MLONG + 13,
+    MENU_MLONG + 14,
+    MENU_VOL,
     MENU_F_LOCK,
     MENU_350EN,
     MENU_BATCAL,
@@ -243,10 +271,10 @@ const char gSubMenu_NA[4] =
 
 const char* const gSubMenu_RXMode[] =
 {
-    "ONE SIDE",       // TX and RX on main only
-    "BOTH, ANSWER\nWHERE HEARD", // Watch both and respond
+    "OFF",       // TX and RX on main only
+    "ON, ANSWER\nWHERE HEARD", // Watch both and respond
     "CROSS BAND",      // TX on main, RX on secondary
-    "BOTH, TX ON\nMAIN SIDE"  // always TX on main, but RX on both
+    "ON, TX ON\nMAIN SIDE"  // always TX on main, but RX on both
 };
 
 #ifdef ENABLE_VOICE
@@ -463,15 +491,26 @@ const t_sidefunction gSubMenu_SIDEFUNCTIONS[] =
     {"REGA\nTEST",      ACTION_OPT_REGA_TEST},
 #endif
     {"KEY LOCK",    ACTION_OPT_KEYLOCK},
-    {"SIDE A/B",    ACTION_OPT_A_B},
-    {"VFO/CHANNEL",        ACTION_OPT_VFO_MR},
+    {"SWITCH A/B",    ACTION_OPT_A_B},
+    {"CHANNEL/VFO",        ACTION_OPT_VFO_MR},
     {"MODE",            ACTION_OPT_SWITCH_DEMODUL},
     {"SPECTRUM",        ACTION_OPT_SPECTRUM},
+    {"CHANNEL LIST",    ACTION_OPT_CHANNELS},
+    {"ZONES",           ACTION_OPT_ZONES},
+    {"IN ZONES",        ACTION_OPT_IN_ZONES},
+    {"COPY FREQ",       ACTION_OPT_COPY},
+    {"FIND TONE",       ACTION_OPT_TONE},
+    {"WEATHER",         ACTION_OPT_WEATHER},
+    {"REVERSE",         ACTION_OPT_REVERSE},
+    {"CALL CHANNEL",    ACTION_OPT_CALL},
+    {"BAND",            ACTION_OPT_BAND},
+    {"DTMF CODE",       ACTION_OPT_DTMF},
+    {"LIGHT",           ACTION_OPT_BACKLIGHT},
 #ifdef ENABLE_BLMIN_TMP_OFF
     {"BLMIN\nTMP OFF",  ACTION_OPT_BLMIN_TMP_OFF},      //BackLight Minimum Temporay OFF
 #endif
 #ifdef ENABLE_FEAT_F4HWN
-    {"TWO SIDES",         ACTION_OPT_RXMODE},
+    {"DUAL WATCH",        ACTION_OPT_RXMODE},
     {"ONE SIDE",       ACTION_OPT_MAINONLY},
     {"PTT MODE",             ACTION_OPT_PTT},
     {"WIDE/NARROW",    ACTION_OPT_WN},
@@ -816,13 +855,11 @@ void UI_DisplayMenu(void)
 
         case MENU_S_LIST:
             if (gSubMenuSelection == 0)
-                strcpy(String, "CHANNELS\nIN NO LIST");
-            else if (gSubMenuSelection < 4)
-                sprintf(String, "SCAN LIST %u", gSubMenuSelection);
-            else if (gSubMenuSelection == 4)
-                strcpy(String, "SCAN LISTS\n1, 2 AND 3");
-            else if (gSubMenuSelection == 5)
                 strcpy(String, "ALL\nCHANNELS");
+            else if (gSubMenuSelection < 4)
+                sprintf(String, "ZONE %u", gSubMenuSelection);
+            else
+                strcpy(String, gSubMenuSelection == 4 ? "ZONES\n1, 2 AND 3" : "CHANNELS\nIN NO ZONE");
             break;
 
         #ifdef ENABLE_ALARM
@@ -930,11 +967,7 @@ void UI_DisplayMenu(void)
             strcpy(String, gSubMenu_BATTYP[gSubMenuSelection]);
             break;
 
-        case MENU_F1SHRT:
-        case MENU_F1LONG:
-        case MENU_F2SHRT:
-        case MENU_F2LONG:
-        case MENU_MLONG:
+        case MENU_F1SHRT ... MENU_KEYS_LAST:
             strcpy(String, gSubMenu_SIDEFUNCTIONS[gSubMenuSelection].name);
             break;
 

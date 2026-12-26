@@ -1979,14 +1979,9 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
                 return;
             }
         }
-        // KEY_MENU has a special treatment here, because we want to pass hold event to ACTION_Handle
-        // but we don't want it to complain when initial press happens
-        // we want to react on realese instead
-        else if (Key != KEY_SIDE1 && Key != KEY_SIDE2 &&        // pass side buttons
-                 !(Key == KEY_MENU && bKeyHeld)) // pass KEY_MENU held
+        else if (Key != KEY_SIDE1 && Key != KEY_SIDE2)      // pass side buttons
         {
-            if ((!bKeyPressed || bKeyHeld || (Key == KEY_MENU && bKeyPressed)) && // prevent released or held, prevent KEY_MENU pressed
-                !(Key == KEY_MENU && !bKeyPressed))  // pass KEY_MENU released
+            if (!bKeyPressed || bKeyHeld)
                 return;
 
             // keypad is locked, tell the user
@@ -2033,6 +2028,8 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         // cancel the F-key
         gWasFKeyPressed = false;
         gUpdateStatus   = true;
+        if (Key == KEY_EXIT && bKeyPressed)
+            gPttWasReleased = true;     // and nothing else until it is let go
     }
 
     if (bFlag) {

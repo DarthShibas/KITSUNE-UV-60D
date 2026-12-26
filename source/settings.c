@@ -41,6 +41,44 @@ static const uint32_t gDefaultFrequencyTable[] =
 
 EEPROM_Config_t gEeprom = { 0 };
 
+// The buttons as they come: a digit held does what is printed on it
+static const uint8_t standardKeys[KEYS_N] = {
+    ACTION_OPT_MONITOR, ACTION_OPT_FLASHLIGHT, ACTION_OPT_SCAN, ACTION_OPT_ZONES, ACTION_OPT_CHANNELS,
+    ACTION_OPT_FM, ACTION_OPT_BAND, ACTION_OPT_A_B, ACTION_OPT_VFO_MR, ACTION_OPT_COPY,
+    ACTION_OPT_WEATHER, ACTION_OPT_POWER, ACTION_OPT_VOX, ACTION_OPT_REVERSE, ACTION_OPT_CALL,
+    ACTION_OPT_SCAN, ACTION_OPT_SPECTRUM, ACTION_OPT_VFO_MR, ACTION_OPT_DTMF
+};
+
+static void SaveKeys(void)
+{
+    uint8_t d[16] = {0};
+    memcpy(d, gEeprom.KEYS + 5, KEYS_N - 5);
+    d[15] = 'K';
+    EEPROM_WriteBuffer(0x1BE0, d);
+    EEPROM_WriteBuffer(0x1BE8, d + 8);
+}
+
+// The first start of v2: standard buttons, all channels
+static void MigrateKeys(void)
+{
+    uint8_t d[8];
+    EEPROM_ReadBuffer(0x1BE8, d, 8);
+    if (d[7] == 'K')
+        return;
+    EEPROM_ReadBuffer(0x0E90, d, 8);
+    memcpy(d + 1, standardKeys, 4);
+    d[0] = (d[0] & 1) | ACTION_OPT_CHANNELS << 1;
+    EEPROM_WriteBuffer(0x0E90, d);
+    EEPROM_ReadBuffer(0x0F18, d, 8);
+    d[0] = 5;
+    EEPROM_WriteBuffer(0x0F18, d);
+    EEPROM_ReadBuffer(0x0E78, d, 8);
+    d[7] = (d[7] & 0x0F) | 5 << 4;
+    EEPROM_WriteBuffer(0x0E78, d);
+    memcpy(gEeprom.KEYS, standardKeys, KEYS_N);
+    SaveKeys();
+}
+
 // The first start after egzumer's or the factory's firmware: some settings count in other units there
 static void Migrate(void)
 {
@@ -80,6 +118,7 @@ void SETTINGS_InitEEPROM(void)
 {
     uint8_t Data[16] = {0};
     Migrate();
+    MigrateKeys();
     // 0E70..0E77
     EEPROM_ReadBuffer(0x0E70, Data, 8);
     gEeprom.CHAN_1_CALL          = IS_MR_CHANNEL(Data[0]) ? Data[0] : MR_CHANNEL_FIRST;
@@ -171,11 +210,8 @@ void SETTINGS_InitEEPROM(void)
     // 0E90..0E97
     EEPROM_ReadBuffer(0x0E90, Data, 8);
     gEeprom.BEEP_CONTROL                 = Data[0] & 1;
-    gEeprom.KEY_M_LONG_PRESS_ACTION      = ((Data[0] >> 1) < ACTION_OPT_LEN) ? (Data[0] >> 1) : ACTION_OPT_NONE;
-    gEeprom.KEY_1_SHORT_PRESS_ACTION     = (Data[1] < ACTION_OPT_LEN) ? Data[1] : ACTION_OPT_MONITOR;
-    gEeprom.KEY_1_LONG_PRESS_ACTION      = (Data[2] < ACTION_OPT_LEN) ? Data[2] : ACTION_OPT_NONE;
-    gEeprom.KEY_2_SHORT_PRESS_ACTION     = (Data[3] < ACTION_OPT_LEN) ? Data[3] : ACTION_OPT_SCAN;
-    gEeprom.KEY_2_LONG_PRESS_ACTION      = (Data[4] < ACTION_OPT_LEN) ? Data[4] : ACTION_OPT_NONE;
+    gEeprom.KEYS[KEYS_MENU_HOLD]         = Data[0] >> 1;
+    memcpy(gEeprom.KEYS, Data + 1, 4);
     gEeprom.SCAN_RESUME_MODE             = (Data[5] < 105)            ? Data[5] : 14;
     gEeprom.AUTO_KEYPAD_LOCK             = (Data[6] < 41)             ? Data[6] : 0;
 #ifdef ENABLE_FEAT_F4HWN
@@ -183,6 +219,11 @@ void SETTINGS_InitEEPROM(void)
 #else
     gEeprom.POWER_ON_DISPLAY_MODE        = (Data[7] < 4)              ? Data[7] : POWER_ON_DISPLAY_MODE_VOLTAGE;
 #endif
+
+    EEPROM_ReadBuffer(0x1BE0, gEeprom.KEYS + 5, KEYS_N - 5);
+    for (unsigned int i = 0; i < KEYS_N; i++)
+        if (gEeprom.KEYS[i] >= ACTION_OPT_LEN)
+            gEeprom.KEYS[i] = ACTION_OPT_NONE;
 
     // 0E98..0E9F
     #ifdef ENABLE_PWRON_PASSWORD
@@ -561,6 +602,8 @@ void SETTINGS_FactoryReset(bool bIsAll)
         }
     }
 
+    EEPROM_WriteBuffer(0x1BE8, Template);       // standard buttons
+
     if (bIsAll)
     {
         RADIO_InitInfo(gRxVfo, FREQ_CHANNEL_FIRST + BAND6_400MHz, 43350000);
@@ -705,15 +748,13 @@ void SETTINGS_SaveSettings(void)
     EEPROM_WriteBuffer(0x0E78, State);
 
     State[0] = gEeprom.BEEP_CONTROL;
-    State[0] |= gEeprom.KEY_M_LONG_PRESS_ACTION << 1;
-    State[1] = gEeprom.KEY_1_SHORT_PRESS_ACTION;
-    State[2] = gEeprom.KEY_1_LONG_PRESS_ACTION;
-    State[3] = gEeprom.KEY_2_SHORT_PRESS_ACTION;
-    State[4] = gEeprom.KEY_2_LONG_PRESS_ACTION;
+    State[0] |= gEeprom.KEYS[KEYS_MENU_HOLD] << 1;
+    memcpy(State + 1, gEeprom.KEYS, 4);
     State[5] = gEeprom.SCAN_RESUME_MODE;
     State[6] = gEeprom.AUTO_KEYPAD_LOCK;
     State[7] = gEeprom.POWER_ON_DISPLAY_MODE;
     EEPROM_WriteBuffer(0x0E90, State);
+    SaveKeys();
 
     #ifdef ENABLE_PWRON_PASSWORD
         memset(Password, 0xFF, sizeof(Password));

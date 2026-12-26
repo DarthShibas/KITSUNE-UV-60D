@@ -30,6 +30,7 @@
 #ifdef ENABLE_FMRADIO
     #include "app/fm.h"
 #endif
+#include "app/main.h"
 #include "app/scanner.h"
 #include "audio.h"
 #include "bsp/dp32g030/gpio.h"
@@ -43,6 +44,7 @@
 #include "misc.h"
 #include "settings.h"
 #include "ui/inputbox.h"
+#include "ui/menu.h"
 #include "ui/ui.h"
 #ifdef ENABLE_REGA
     #include "app/rega.h"
@@ -60,7 +62,76 @@ inline static void ACTION_1750() { ACTION_AlarmOr1750(true); };
 
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
 
-void (*action_opt_table[])(void) = {
+// ---------------- what KITSUNE adds, for any button ----------------
+static void ShowSide(uint8_t channel)
+{
+    gEeprom.ScreenChannel[gEeprom.TX_VFO] = channel;
+    gRequestSaveVFO   = true;
+    gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
+}
+
+static void ACTION_Finder(bool tone)
+{
+    if (tone && IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        return;
+    }
+    gBackup_CROSS_BAND_RX_TX = gEeprom.CROSS_BAND_RX_TX;
+    gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+    gUpdateStatus            = true;
+    SCANNER_Start(tone);
+    gRequestDisplayScreen = DISPLAY_SCANNER;
+}
+static void ACTION_CopyFrequency(void) { ACTION_Finder(false); }
+static void ACTION_FindTone(void)      { ACTION_Finder(true); }
+
+static void ACTION_Weather(void)
+{
+    const uint8_t v = gEeprom.TX_VFO;
+    ShowSide(IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE) ? gEeprom.MrChannel[v] : gEeprom.NoaaChannel[v]);
+}
+
+static void ACTION_Reverse(void)
+{
+    gTxVfo->FrequencyReverse = !gTxVfo->FrequencyReverse;
+    gRequestSaveChannel = 1;
+}
+
+static void ACTION_CallChannel(void)
+{
+    if (RADIO_CheckValidChannel(gEeprom.CHAN_1_CALL, false, 0)) {
+        gEeprom.MrChannel[gEeprom.TX_VFO] = gEeprom.CHAN_1_CALL;
+        ShowSide(gEeprom.CHAN_1_CALL);
+    } else
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+}
+
+static void ACTION_Dtmf(void)
+{
+    if (IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE))
+        return;
+    memcpy(gDTMF_InputBox, gDTMF_String, MIN(sizeof(gDTMF_InputBox), sizeof(gDTMF_String) - 1));
+    gDTMF_InputBox_Index  = 0;
+    gDTMF_InputMode       = true;
+    gKeyInputCountdown    = key_input_timeout_500ms;
+    gRequestDisplayScreen = DISPLAY_MAIN;
+}
+
+static void ACTION_Zones(void)      // the menu, right at the choice
+{
+    gMenuCursor = UI_MENU_GetMenuIdx(MENU_S_LIST);
+    GUI_SelectNextDisplay(DISPLAY_MENU);
+    gIsInSubMenu        = true;
+    gFlagRefreshSetting = true;
+}
+
+// These neither end a scan nor need the main screen. A locked radio does the ones in the second list only
+#define FN(x) (1u << ACTION_OPT_##x)
+#define ANYTIME (FN(NONE) | FN(FLASHLIGHT) | FN(POWER) | FN(MONITOR) | FN(SCAN) | FN(VOX) | FN(KEYLOCK) | FN(BACKLIGHT))
+#define LOCKED  (FN(NONE) | FN(FLASHLIGHT) | FN(MONITOR) | FN(KEYLOCK) | FN(BACKLIGHT))
+#define NEEDS_MAIN (~(FN(CHANNELS) - 1) | FN(A_B) | FN(VFO_MR) | FN(SWITCH_DEMODUL))
+
+static void (* const action_opt_table[])(void) = {
     [ACTION_OPT_NONE] = &FUNCTION_NOP,
     [ACTION_OPT_POWER] = &ACTION_Power,
     [ACTION_OPT_MONITOR] = &ACTION_Monitor,
@@ -113,6 +184,16 @@ void (*action_opt_table[])(void) = {
     [ACTION_OPT_PTT] = &ACTION_Ptt,
     [ACTION_OPT_WN] = &ACTION_Wn,
     [ACTION_OPT_BACKLIGHT] = &ACTION_BackLight,
+    [ACTION_OPT_CHANNELS] = &APP_ChannelList,
+    [ACTION_OPT_COPY] = &ACTION_CopyFrequency,
+    [ACTION_OPT_TONE] = &ACTION_FindTone,
+    [ACTION_OPT_WEATHER] = &ACTION_Weather,
+    [ACTION_OPT_REVERSE] = &ACTION_Reverse,
+    [ACTION_OPT_CALL] = &ACTION_CallChannel,
+    [ACTION_OPT_BAND] = &MAIN_Band,
+    [ACTION_OPT_IN_ZONES] = &MAIN_InZones,
+    [ACTION_OPT_DTMF] = &ACTION_Dtmf,
+    [ACTION_OPT_ZONES] = &ACTION_Zones,
     #if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
         [ACTION_OPT_MUTE] = &ACTION_Mute,
     #else
@@ -132,6 +213,21 @@ void (*action_opt_table[])(void) = {
 };
 
 static_assert(ARRAY_SIZE(action_opt_table) == ACTION_OPT_LEN);
+static_assert(ACTION_OPT_LEN <= 32);
+
+void ACTION_Do(uint8_t function)
+{
+    const uint32_t bit = 1u << function;
+    if ((gEeprom.KEY_LOCK && !(bit & LOCKED)) || (gScreenToDisplay != DISPLAY_MAIN && (bit & NEEDS_MAIN))) {
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        return;
+    }
+    if (function != ACTION_OPT_NONE)
+        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+    if (gScanStateDir != SCAN_OFF && !(bit & ANYTIME))
+        CHFRSCANNER_Stop();
+    action_opt_table[function]();
+}
 
 void ACTION_Power(void)
 {
@@ -223,27 +319,12 @@ void ACTION_Scan(bool bRestart)
     GUI_SelectNextDisplay(DISPLAY_MAIN);
 
     if (gScanStateDir != SCAN_OFF) {
-        // already scanning
-
-        if (!IS_MR_CHANNEL(gNextMrChannel)) {
-            CHFRSCANNER_Stop();
-#ifdef ENABLE_VOICE
-            gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-#endif
+        CHFRSCANNER_Stop();
+    } else {
+        if (IS_MR_CHANNEL(gRxVfo->CHANNEL_SAVE) && RADIO_FindNextChannel(0, 1, true, gEeprom.SCAN_LIST_DEFAULT) == 0xFF) {
+            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;     // nothing to scan in this zone
             return;
         }
-
-        // channel mode. Keep scanning but toggle between scan lists
-        gEeprom.SCAN_LIST_DEFAULT = (gEeprom.SCAN_LIST_DEFAULT + 1) % 6;
-        #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
-            SETTINGS_WriteCurrentState();
-        #endif
-
-        // jump to the next channel
-        CHFRSCANNER_Start(false, gScanStateDir);
-        gScanPauseDelayIn_10ms = 1;
-        gScheduleScanListen    = false;
-    } else {
         #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         if(gScanRangeStart == 0) // No ScanRange
         {
@@ -316,45 +397,9 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         return;
     }
 
-    enum ACTION_OPT_t funcShort = ACTION_OPT_NONE;
-    enum ACTION_OPT_t funcLong  = ACTION_OPT_NONE;
-    switch(Key) {
-        case KEY_SIDE1:
-            funcShort = gEeprom.KEY_1_SHORT_PRESS_ACTION;
-            funcLong  = gEeprom.KEY_1_LONG_PRESS_ACTION;
-            break;
-        case KEY_SIDE2:
-            funcShort = gEeprom.KEY_2_SHORT_PRESS_ACTION;
-            funcLong  = gEeprom.KEY_2_LONG_PRESS_ACTION;
-            break;
-        case KEY_MENU:
-            funcLong  = gEeprom.KEY_M_LONG_PRESS_ACTION;
-            break;
-        default:
-            break;
-    }
-
-    if (!bKeyHeld && bKeyPressed) // button pushed
-    {
-        return;
-    }
-
-    // held or released beyond this point
-
-    if(!(bKeyHeld && !bKeyPressed)) // don't beep on released after hold
-        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-
-    if (bKeyHeld || bKeyPressed) // held
-    {
-        funcShort = funcLong;
-
-        if (!bKeyPressed) //ignore release if held
-            return;
-    }
-
-    // held or released after short press beyond this point
-
-    action_opt_table[funcShort]();
+    // a press counts when the key is let go, holding it at once
+    if (bKeyHeld == bKeyPressed && (Key == KEY_SIDE1 || Key == KEY_SIDE2))
+        ACTION_Do(gEeprom.KEYS[(Key == KEY_SIDE1 ? KEYS_SIDE1 : KEYS_SIDE2) + bKeyHeld]);
 }
 
 
@@ -598,36 +643,16 @@ void ACTION_Wn(void)
     #endif
 }
 
-void ACTION_BackLight(void)
+void ACTION_BackLight(void)     // always on, and back to normal
 {
-    if(gBackLight)
-    {
+    if (gBackLight)
         gEeprom.BACKLIGHT_TIME = gBacklightTimeOriginal;
-    }
-    gBackLight = false;
-    BACKLIGHT_TurnOn();
-}
-
-void ACTION_BackLightOnDemand(void)
-{
-    if(gBackLight == false)
-    {
+    else {
         gBacklightTimeOriginal = gEeprom.BACKLIGHT_TIME;
         gEeprom.BACKLIGHT_TIME = 61;
-        gBackLight = true;
     }
-    else
-    {
-        if(gBacklightBrightnessOld == gEeprom.BACKLIGHT_MAX)
-        {
-            gEeprom.BACKLIGHT_TIME = 0;
-        }
-        else
-        {
-            gEeprom.BACKLIGHT_TIME = 61;
-        }
-    }
-    
+    gBackLight    = !gBackLight;
+    gUpdateStatus = true;
     BACKLIGHT_TurnOn();
 }
 

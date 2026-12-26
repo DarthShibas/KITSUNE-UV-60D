@@ -199,10 +199,10 @@ void UI_DisplayStatus()
         memcpy(line + x, gFontPttOnePush, sizeof(gFontPttOnePush));
         x1 = x + sizeof(gFontPttOnePush) + 1;
     }
-    else
-    {
-        memcpy(line + x, gFontPttClassic, sizeof(gFontPttClassic));
-        x1 = x + sizeof(gFontPttClassic) + 1;       
+    else if (gEeprom.SCAN_LIST_DEFAULT < 5 && gScanStateDir == SCAN_OFF) {     // the zone, when it isn't all channels
+        sprintf(str, "Z%u", gEeprom.SCAN_LIST_DEFAULT);
+        UI_PrintStringSmallBufferNormal(str, line + x);
+        x1 = x + 15;
     }
     x += sizeof(gFontPttClassic) + 3;
 #endif

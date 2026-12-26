@@ -90,11 +90,7 @@ void BOOT_ProcessMode(BOOT_Mode_t Mode)
             #endif
             gEeprom.CROSS_BAND_RX_TX         = CROSS_BAND_OFF;
             gEeprom.AUTO_KEYPAD_LOCK         = false;
-            gEeprom.KEY_1_SHORT_PRESS_ACTION = ACTION_OPT_NONE;
-            gEeprom.KEY_1_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
-            gEeprom.KEY_2_SHORT_PRESS_ACTION = ACTION_OPT_NONE;
-            gEeprom.KEY_2_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
-            gEeprom.KEY_M_LONG_PRESS_ACTION  = ACTION_OPT_NONE;
+            memset(gEeprom.KEYS, 0, sizeof(gEeprom.KEYS));
 
             RADIO_InitInfo(gRxVfo, FREQ_CHANNEL_LAST - 1, 43400000); // LPD
 

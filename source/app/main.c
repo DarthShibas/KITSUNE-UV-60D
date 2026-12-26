@@ -48,7 +48,7 @@
 #include "ui/ui.h"
 #include <stdlib.h>
 
-static void toggle_chan_scanlist(void)
+void MAIN_InZones(void)
 {   // toggle the selected channels scanlist setting
 
     if (SCANNER_IsScanning())
@@ -85,189 +85,71 @@ static void toggle_chan_scanlist(void)
     gFlagResetVfos    = true;
 }
 
-static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
+void MAIN_Band(void)       // the next band, or a channel into the VFO
 {
-    uint8_t Vfo = gEeprom.TX_VFO;
+    const uint8_t Vfo = gEeprom.TX_VFO;
 
-#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-    if(gEeprom.MENU_LOCK == true) {
-        if(Key == 2) { // Enable A/B only
-            gVfoConfigureMode     = VFO_CONFIGURE;
-            COMMON_SwitchVFOs();
-            if (beep)
-                gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+    if (!IS_FREQ_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
+
+#ifdef ENABLE_COPY_CHAN_TO_VFO
+        if (!gEeprom.VFO_OPEN || gCssBackgroundScan) {
+            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+            return;
         }
 
-        return; // prevent F function if MENU LOCK is true
-    }
-#endif
+        const uint8_t vfo = gEeprom.TX_VFO;
 
-    if (gScreenToDisplay == DISPLAY_MENU) {
-        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        if (IS_MR_CHANNEL(gEeprom.ScreenChannel[vfo]))
+        {   // copy channel to VFO, then swap to the VFO
+
+            gEeprom.ScreenChannel[vfo] = FREQ_CHANNEL_FIRST + gEeprom.VfoInfo[vfo].Band;
+            gEeprom.VfoInfo[vfo].CHANNEL_SAVE = gEeprom.ScreenChannel[vfo];
+
+            RADIO_SelectVfos();
+            RADIO_ApplyOffset(gRxVfo);
+            RADIO_ConfigureSquelchAndOutputPower(gRxVfo);
+            RADIO_SetupRegisters(true);
+
+            //SETTINGS_SaveChannel(channel, gEeprom.RX_VFO, gRxVfo, 1);
+
+            gRequestSaveChannel = 1;
+            gRequestSaveVFO = true;
+            gUpdateDisplay = true;
+        }
+#endif
         return;
     }
-    
+
+#ifdef ENABLE_WIDE_RX
+    if(gTxVfo->Band == BAND7_470MHz && gTxVfo->pRX->Frequency < _1GHz_in_KHz) {
+            gTxVfo->pRX->Frequency = _1GHz_in_KHz;
+            return;
+    }
+#endif
+    gTxVfo->Band += 1;
+
+    if (gTxVfo->Band == BAND5_350MHz && !gSetting_350EN) {
+        // skip if not enabled
+        gTxVfo->Band += 1;
+    } else if (gTxVfo->Band >= BAND_N_ELEM){
+        // go arround if overflowed
+        gTxVfo->Band = BAND1_50MHz;
+    }
+
+    gEeprom.ScreenChannel[Vfo] = FREQ_CHANNEL_FIRST + gTxVfo->Band;
+    gEeprom.FreqChannel[Vfo]   = FREQ_CHANNEL_FIRST + gTxVfo->Band;
+
+    gRequestSaveVFO            = true;
+    gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
+
+    gRequestDisplayScreen      = DISPLAY_MAIN;
+}
+
+static void processFKeyFunction(const KEY_Code_t Key)      // F, then Up, Down or a side key
+{
     gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
 
     switch (Key) {
-        case KEY_0:
-            if (beep)
-                ACTION_FM();
-            else
-                APP_ChannelList();
-            break;
-
-        case KEY_1:
-            if (!IS_FREQ_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
-                gWasFKeyPressed = false;
-                gUpdateStatus   = true;
-                gBeepToPlay     = BEEP_1KHZ_60MS_OPTIONAL;
-
-#ifdef ENABLE_COPY_CHAN_TO_VFO
-                if (!gEeprom.VFO_OPEN || gCssBackgroundScan) {
-                    gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-                    return;
-                }
-
-                if (gScanStateDir != SCAN_OFF) {
-                    if (gCurrentFunction != FUNCTION_INCOMING ||
-                        gRxReceptionMode == RX_MODE_NONE      ||
-                        gScanPauseDelayIn_10ms == 0)
-                    {   // scan is running (not paused)
-                        return;
-                    }
-                }
-
-                const uint8_t vfo = gEeprom.TX_VFO;
-
-                if (IS_MR_CHANNEL(gEeprom.ScreenChannel[vfo]))
-                {   // copy channel to VFO, then swap to the VFO
-
-                    gEeprom.ScreenChannel[vfo] = FREQ_CHANNEL_FIRST + gEeprom.VfoInfo[vfo].Band;
-                    gEeprom.VfoInfo[vfo].CHANNEL_SAVE = gEeprom.ScreenChannel[vfo];
-
-                    RADIO_SelectVfos();
-                    RADIO_ApplyOffset(gRxVfo);
-                    RADIO_ConfigureSquelchAndOutputPower(gRxVfo);
-                    RADIO_SetupRegisters(true);
-
-                    //SETTINGS_SaveChannel(channel, gEeprom.RX_VFO, gRxVfo, 1);
-
-                    gRequestSaveChannel = 1;
-                    gRequestSaveVFO = true;
-                    gUpdateDisplay = true;
-                }
-#endif
-                return;
-            }
-
-#ifdef ENABLE_WIDE_RX
-            if(gTxVfo->Band == BAND7_470MHz && gTxVfo->pRX->Frequency < _1GHz_in_KHz) {
-                    gTxVfo->pRX->Frequency = _1GHz_in_KHz;
-                    return;
-            }
-#endif
-            gTxVfo->Band += 1;
-
-            if (gTxVfo->Band == BAND5_350MHz && !gSetting_350EN) {
-                // skip if not enabled
-                gTxVfo->Band += 1;
-            } else if (gTxVfo->Band >= BAND_N_ELEM){
-                // go arround if overflowed
-                gTxVfo->Band = BAND1_50MHz;
-            }
-
-            gEeprom.ScreenChannel[Vfo] = FREQ_CHANNEL_FIRST + gTxVfo->Band;
-            gEeprom.FreqChannel[Vfo]   = FREQ_CHANNEL_FIRST + gTxVfo->Band;
-
-            gRequestSaveVFO            = true;
-            gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
-
-            gRequestDisplayScreen      = DISPLAY_MAIN;
-
-            if (beep)
-                gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-
-            break;
-
-        case KEY_2:
-            #ifdef ENABLE_FEAT_F4HWN
-                gVfoConfigureMode     = VFO_CONFIGURE;
-            #endif
-            COMMON_SwitchVFOs();
-            if (beep)
-                gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-            break;
-
-        case KEY_3:
-            #ifdef ENABLE_FEAT_F4HWN
-                gVfoConfigureMode     = VFO_CONFIGURE;
-            #endif
-            COMMON_SwitchVFOMode();
-            if (beep)
-                gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-
-            break;
-
-        case KEY_4:
-            gWasFKeyPressed          = false;
-
-            gBackup_CROSS_BAND_RX_TX  = gEeprom.CROSS_BAND_RX_TX;
-            gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
-            gUpdateStatus            = true;        
-            if (beep)
-                gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-
-            SCANNER_Start(false);
-            gRequestDisplayScreen = DISPLAY_SCANNER;
-            break;
-
-        case KEY_5:
-            if (beep)
-                APP_RunSpectrum();
-            else
-                toggle_chan_scanlist();
-            break;
-
-        case KEY_6:
-            ACTION_Power();
-            break;
-
-        case KEY_7:
-            if (!beep) {
-                ACTION_Vox();
-                break;
-            }
-            // weather
-            gEeprom.ScreenChannel[Vfo] = IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE) ? gEeprom.MrChannel[Vfo] : gEeprom.NoaaChannel[Vfo];
-            gRequestSaveVFO   = true;
-            gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
-            break;
-
-        case KEY_8:
-            gTxVfo->FrequencyReverse = gTxVfo->FrequencyReverse == false;
-            gRequestSaveChannel = 1;
-            break;
-
-        case KEY_9:
-            if (RADIO_CheckValidChannel(gEeprom.CHAN_1_CALL, false, 0)) {
-                gEeprom.MrChannel[Vfo]     = gEeprom.CHAN_1_CALL;
-                gEeprom.ScreenChannel[Vfo] = gEeprom.CHAN_1_CALL;
-#ifdef ENABLE_VOICE
-                AUDIO_SetVoiceID(0, VOICE_ID_CHANNEL_MODE);
-                AUDIO_SetDigitVoice(1, gEeprom.CHAN_1_CALL + 1);
-                gAnotherVoiceID        = (VOICE_ID_t)0xFE;
-#endif
-                gRequestSaveVFO            = true;
-                gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
-                break;
-            }
-
-            if (beep)
-                gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-            break;
-
-#ifdef ENABLE_FEAT_F4HWN // Set Squelch F + UP or Down and Step F + SIDE1 or F + SIDE2
         case KEY_UP:
             gEeprom.SQUELCH_LEVEL = (gEeprom.SQUELCH_LEVEL < 9) ? gEeprom.SQUELCH_LEVEL + 1: 9;
             gVfoConfigureMode     = VFO_CONFIGURE;
@@ -305,14 +187,8 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
             gVfoConfigureMode     = VFO_CONFIGURE;
             gWasFKeyPressed = false;
             break;
-#endif
 
         default:
-            gUpdateStatus   = true;
-            gWasFKeyPressed = false;
-
-            if (beep)
-                gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
             break;
     }
 }
@@ -394,18 +270,11 @@ void channelMoveSwitch(void) {
 static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
     if (bKeyHeld) { // key held down
-        if (bKeyPressed) {
-            if (gScreenToDisplay == DISPLAY_MAIN) {
-                if (gInputBoxIndex > 0) { // delete any inputted chars
-                    gInputBoxIndex        = 0;
-                    gRequestDisplayScreen = DISPLAY_MAIN;
-                }
-
-                gWasFKeyPressed = false;
-                gUpdateStatus   = true;
-
-                processFKeyFunction(Key, false);
-            }
+        if (bKeyPressed && Key <= KEY_9) {
+            gInputBoxIndex  = 0;    // delete any inputted chars
+            gWasFKeyPressed = false;
+            gUpdateStatus   = true;
+            ACTION_Do(gEeprom.KEYS[KEYS_0_HOLD + Key]);
         }
         return;
     }
@@ -421,7 +290,7 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         if (gScanStateDir != SCAN_OFF){
             switch(Key) {
                 case KEY_0...KEY_5:
-                    gEeprom.SCAN_LIST_DEFAULT = Key;
+                    gEeprom.SCAN_LIST_DEFAULT = ZONE(Key);
                     #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
                         SETTINGS_WriteCurrentState();
                     #endif
@@ -563,86 +432,52 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     gWasFKeyPressed = false;
     gUpdateStatus   = true;
 
-    if(Key == 8)
-    {
-        ACTION_BackLightOnDemand();
-        return;
-    }
-    else if(Key == 9)
-    {
-        ACTION_BackLight();
-        return;
-    }
-    #ifdef ENABLE_FEAT_F4HWN_GAME
-    else if(Key == 7)
-    {
-        APP_RunBreakout();
-        return;
-    }
-    #endif
-
-    processFKeyFunction(Key, true);
+    if (Key > KEY_9)
+        processFKeyFunction(Key);
+    else
+        ACTION_Do(gEeprom.KEYS[KEYS_0_HOLD + Key]);
 }
 
 static void MAIN_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 {
-    if (!bKeyHeld && bKeyPressed) { // exit key pressed
-        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+    static bool idle;   // there was nothing to leave when it was pressed: then the button has functions of its own
 
-#ifdef ENABLE_DTMF_CALLING
-        if (gDTMF_CallState != DTMF_CALL_STATE_NONE && gCurrentFunction != FUNCTION_TRANSMIT)
-        {   // clear CALL mode being displayed
-            gDTMF_CallState = DTMF_CALL_STATE_NONE;
-            gUpdateDisplay  = true;
-            return;
-        }
-#endif
-
-#ifdef ENABLE_FMRADIO
-        if (!gFmRadioMode)
-#endif
-        {
-            if (gScanStateDir == SCAN_OFF) {
-                if (gInputBoxIndex == 0)
-                    return;
-                gInputBox[--gInputBoxIndex] = 10;
-
-                gKeyInputCountdown = key_input_timeout_500ms;
-
-#ifdef ENABLE_VOICE
-                if (gInputBoxIndex == 0)
-                    gAnotherVoiceID = VOICE_ID_CANCEL;
-#endif
-            }
-            else {
-                CHFRSCANNER_Stop();     // stays on the last channel that was active
-
-#ifdef ENABLE_VOICE
-                gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-#endif
-            }
-
-            gRequestDisplayScreen = DISPLAY_MAIN;
-            return;
-        }
-
-#ifdef ENABLE_FMRADIO
-        ACTION_FM();
-#endif
+    if (!bKeyPressed) {
+        if (!bKeyHeld && idle)
+            ACTION_Do(gEeprom.KEYS[KEYS_EXIT]);
+        idle = false;
         return;
     }
 
-    if (bKeyHeld && bKeyPressed) { // exit key held down
-        if (gInputBoxIndex > 0 || gDTMF_InputBox_Index > 0 || gDTMF_InputMode)
-        {   // cancel key input mode (channel/frequency entry)
-            gDTMF_InputMode       = false;
-            gDTMF_InputBox_Index  = 0;
-            memset(gDTMF_String, 0, sizeof(gDTMF_String));
-            gInputBoxIndex        = 0;
-            gRequestDisplayScreen = DISPLAY_MAIN;
-            gBeepToPlay           = BEEP_1KHZ_60MS_OPTIONAL;
-        }
+    if (bKeyHeld) {
+        if (idle)
+            ACTION_Do(gEeprom.KEYS[KEYS_EXIT_HOLD]);
+        idle = false;
+        return;
     }
+
+    gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+    idle        = false;
+
+#ifdef ENABLE_FMRADIO
+    if (gFmRadioMode) {
+        ACTION_FM();
+        return;
+    }
+#endif
+    if (gScanStateDir != SCAN_OFF)
+        CHFRSCANNER_Stop();     // stays where it is
+    else if (gInputBoxIndex) {
+        gInputBox[--gInputBoxIndex] = 10;
+        gKeyInputCountdown = key_input_timeout_500ms;
+    }
+    else if (gMonitor)
+        ACTION_Monitor();
+    else {
+        idle = true;
+        return;
+    }
+    gRequestDisplayScreen = DISPLAY_MAIN;
 }
 
 static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
@@ -664,8 +499,6 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
                     gVfoConfigureMode = VFO_CONFIGURE;
                     gFlagResetVfos    = true;
 
-                    lastFoundFrqOrChan = lastFoundFrqOrChanOld;
-
                     CHFRSCANNER_ContinueScanning();
                 }
 
@@ -684,7 +517,7 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
                 gWasFKeyPressed = false;
                 gUpdateStatus   = true;
 
-                ACTION_Handle(KEY_MENU, bKeyPressed, bKeyHeld);
+                ACTION_Do(gEeprom.KEYS[KEYS_MENU_HOLD]);
             }
         }
 
@@ -739,78 +572,16 @@ static void MAIN_Key_STAR(bool bKeyPressed, bool bKeyHeld)
         return;
     }
 
-    if (bKeyHeld && !gWasFKeyPressed){ // long press
-        if (!bKeyPressed) // released
-            return; 
-
-        /*
-        #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
-        if(gScanRangeStart == 0) // No ScanRange
-        {
-            gEeprom.CURRENT_STATE = 1;
-        }
-        else // ScanRange
-        {
-            gEeprom.CURRENT_STATE = 2;
-        }
-        SETTINGS_WriteCurrentState();
-        #endif
-        */
-        ACTION_Scan(false);// toggle scanning
-
-        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-        return;
+    if (bKeyHeld) {
+        if (bKeyPressed)
+            ACTION_Do(gEeprom.KEYS[KEYS_STAR_HOLD]);
     }
-
-    if (bKeyPressed) { // just pressed
-        return;
-    }
-    
-    // just released
-    
-    if (!gWasFKeyPressed) // pressed without the F-key
-    {   
-        if (gScanStateDir == SCAN_OFF 
-#ifdef ENABLE_NOAA
-            && !IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE)
-#endif
-#ifdef ENABLE_SCAN_RANGES
-            && gScanRangeStart == 0
-#endif      
-        )
-        {   // start entering a DTMF string
-            gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-            memcpy(gDTMF_InputBox, gDTMF_String, MIN(sizeof(gDTMF_InputBox), sizeof(gDTMF_String) - 1));
-            gDTMF_InputBox_Index  = 0;
-            gDTMF_InputMode       = true;
-
-            gKeyInputCountdown    = key_input_timeout_500ms;
-
-            gRequestDisplayScreen = DISPLAY_MAIN;
-        }
-        else
-            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-    }
-    else
-    {   // with the F-key
+    else if (!bKeyPressed) {
+        const bool f = gWasFKeyPressed;
         gWasFKeyPressed = false;
-
-#ifdef ENABLE_NOAA
-        if (IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
-            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-            return;
-        }               
-#endif
-        // scan the CTCSS/DCS code
-        gBackup_CROSS_BAND_RX_TX  = gEeprom.CROSS_BAND_RX_TX;
-        gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
-
-        SCANNER_Start(true);
-        gRequestDisplayScreen = DISPLAY_SCANNER;
+        gUpdateStatus   = true;
+        ACTION_Do(f ? ACTION_OPT_TONE : gEeprom.KEYS[KEYS_STAR]);
     }
-    
-    //gPttWasReleased = true; Fixed issue #138
-    gUpdateStatus   = true;
 }
 
 static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
@@ -821,10 +592,10 @@ static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
         switch(Direction)
         {
             case 1:
-                processFKeyFunction(KEY_UP, false);
+                processFKeyFunction(KEY_UP);
                 break;
             case -1:
-                processFKeyFunction(KEY_DOWN, false);
+                processFKeyFunction(KEY_DOWN);
                 break;
         }
         return;
@@ -881,7 +652,7 @@ static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
                 return;
             }
 
-            Next = RADIO_FindNextChannel(Channel + Direction, Direction, false, 0);
+            Next = RADIO_NextInZone(Channel + Direction, Direction);
             if (Next == 0xFF)
                 return;
             if (Channel == Next)

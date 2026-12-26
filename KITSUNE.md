@@ -6,6 +6,8 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
+What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, and `K` as the last of 16 bytes.
+Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, middle, high, user), 4 busy lock, 5-6 finer low power,
 7 may transmit outside the plan. Attributes: bits 0-2 band, 3 scan list 3, 4-5 compander, 6 scan list 2, 7 scan list 1.
 
@@ -16,7 +18,14 @@ and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The 
 
 **Screen** (`ui/menu.c`, `ui/welcome.c`, `ui/helper.c`): the menu, the start picture, bold letters made from the normal ones.
 
-**Keys** (`app/main.c`): F 5 spectrum, F 7 weather, hold 0 channel list; EXIT keeps the last active channel of a scan.
+**Keys** (`app/action.c`, `app/main.c`): every button runs a function by number, `ACTION_Do`. It ends a scan first where that is
+needed, and a locked radio only does monitor, flashlight, light and unlock. EXIT has a function of its own only when there was
+nothing to leave.
+
+**Zones** (`radio.c`, `RADIO_NextInZone`): the scan list that is chosen also limits Up, Down and the channel list. An empty one
+counts as all channels.
+
+**Scan** (`app/chFrScanner.c`): it ends where it is.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 
@@ -24,10 +33,10 @@ and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The 
 
 **Off or left out for room**: Aircopy, alarm, 1750 Hz tone, DTMF calling, the game, the scrambler (not allowed on amateur bands).
 
-**Size**: 60,340 of 61,440 bytes.
+**Size**: 61,040 of 61,440 bytes.
 
 ## Tests (emulator)
 
-Start-up register writes compared with F4HWN's own v4.3 release; every menu item; when it transmits (`emulator/test.py`); spectrum,
+Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); when it transmits (`emulator/test.py`); spectrum,
 FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS; more than an hour of random keys, also with an empty and with a random
 memory, without a fault and with the calibration unchanged.

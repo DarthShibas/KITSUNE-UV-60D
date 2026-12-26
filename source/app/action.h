@@ -40,7 +40,6 @@ void ACTION_SwitchDemodul(void);
     void ACTION_MainOnly(void);
     void ACTION_Ptt(void);
     void ACTION_Wn(void);
-    void ACTION_BackLightOnDemand(void);
     void ACTION_BackLight(void);
     #if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
     void ACTION_Mute(void);
@@ -51,6 +50,7 @@ void ACTION_SwitchDemodul(void);
     #endif
 #endif
 
+void ACTION_Do(uint8_t function);
 void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
 
 #endif

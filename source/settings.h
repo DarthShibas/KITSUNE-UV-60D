@@ -129,7 +129,25 @@ enum ACTION_OPT_t {
     ACTION_OPT_REGA_ALARM,
     ACTION_OPT_REGA_TEST,
 #endif
+    // KITSUNE's own. From here on they only work on the main screen
+    ACTION_OPT_CHANNELS,
+    ACTION_OPT_COPY,
+    ACTION_OPT_TONE,
+    ACTION_OPT_WEATHER,
+    ACTION_OPT_REVERSE,
+    ACTION_OPT_CALL,
+    ACTION_OPT_BAND,
+    ACTION_OPT_IN_ZONES,
+    ACTION_OPT_DTMF,
+    ACTION_OPT_ZONES,
     ACTION_OPT_LEN
+};
+
+// The buttons. The first five are where every firmware for this radio has them, the others from 0x1BE0 on
+enum {
+    KEYS_SIDE1, KEYS_SIDE1_HOLD, KEYS_SIDE2, KEYS_SIDE2_HOLD, KEYS_MENU_HOLD,
+    KEYS_0_HOLD, KEYS_STAR = KEYS_0_HOLD + 10, KEYS_STAR_HOLD, KEYS_EXIT, KEYS_EXIT_HOLD,
+    KEYS_N
 };
 
 #ifdef ENABLE_VOICE
@@ -237,10 +255,7 @@ typedef struct {
     POWER_OnDisplayMode_t POWER_ON_DISPLAY_MODE;
     ROGER_Mode_t          ROGER;
     uint8_t               REPEATER_TAIL_TONE_ELIMINATION;
-    uint8_t               KEY_1_SHORT_PRESS_ACTION;
-    uint8_t               KEY_1_LONG_PRESS_ACTION;
-    uint8_t               KEY_2_SHORT_PRESS_ACTION;
-    uint8_t               KEY_2_LONG_PRESS_ACTION;
+    uint8_t               KEYS[KEYS_N];         // what the buttons do
     uint8_t               MIC_SENSITIVITY;
     uint8_t               MIC_SENSITIVITY_TUNING;
     uint8_t               CHAN_1_CALL;
@@ -293,7 +308,6 @@ typedef struct {
     uint8_t               field78_0x96;
     uint8_t               field79_0x97;
 
-    uint8_t               KEY_M_LONG_PRESS_ACTION;
     uint8_t               BACKLIGHT_MIN;
 #ifdef ENABLE_BLMIN_TMP_OFF
     BLMIN_STAT_t          BACKLIGHT_MIN_STAT;

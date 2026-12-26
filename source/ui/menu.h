@@ -159,6 +159,7 @@ enum
     MENU_F2SHRT,
     MENU_F2LONG,
     MENU_MLONG,
+    MENU_KEYS_LAST = MENU_MLONG + 14,   // hold 0 to 9, *, hold *, EXIT, hold EXIT
     MENU_BATTYP
 };
 

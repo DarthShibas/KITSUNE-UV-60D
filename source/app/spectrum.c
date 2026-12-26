@@ -412,13 +412,13 @@ void APP_RunSpectrum(void)
 	back();
 }
 
-// ---------------- channel list: hold 0 ----------------
+// ---------------- channel list ----------------
 // Up and Down move, hold them to run. A digit jumps: 1 to channel 20, 2 to 40 ... MENU takes the channel, EXIT leaves
 void APP_ChannelList(void)
 {
 	const uint8_t v = gEeprom.TX_VFO;
-	uint8_t cur = RADIO_FindNextChannel(gEeprom.MrChannel[v], 1, false, 0);
-	KEY_Code_t was = KEY_0;
+	uint8_t cur = RADIO_NextInZone(gEeprom.MrChannel[v], 1);
+	KEY_Code_t was = poll();	// the one that opened it
 	unsigned int still = 3;
 
 	if (cur == 0xFF)
@@ -433,8 +433,8 @@ void APP_ChannelList(void)
 			uint8_t c = cur;
 			UI_DisplayClear();
 			for (int i = 0; i < 3; i++)
-				c = RADIO_FindNextChannel(c - 1, -1, false, 0);
-			for (int i = 0; i < 7; i++, c = RADIO_FindNextChannel(c + 1, 1, false, 0)) {
+				c = RADIO_NextInZone(c - 1, -1);
+			for (int i = 0; i < 7; i++, c = RADIO_NextInZone(c + 1, 1)) {
 				char s[24], n[12];
 				SETTINGS_FetchChannelName(n, c);
 				sprintf(s, "%3u %s", c + 1, n);
@@ -459,11 +459,11 @@ void APP_ChannelList(void)
 		if (still > 50)
 			still = 46;
 		if (k == KEY_UP)
-			cur = RADIO_FindNextChannel(cur - 1, -1, false, 0);
+			cur = RADIO_NextInZone(cur - 1, -1);
 		else if (k == KEY_DOWN)
-			cur = RADIO_FindNextChannel(cur + 1, 1, false, 0);
+			cur = RADIO_NextInZone(cur + 1, 1);
 		else if (k <= KEY_9)
-			cur = RADIO_FindNextChannel(k ? k * 20 - 1 : 0, 1, false, 0);
+			cur = RADIO_NextInZone(k ? k * 20 - 1 : 0, 1);
 		else {
 			if (k == KEY_MENU) {
 				gEeprom.ScreenChannel[v] = gEeprom.MrChannel[v] = cur;

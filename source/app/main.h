@@ -21,6 +21,8 @@
 
 void MAIN_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
 void channelMoveSwitch(void);
+void MAIN_Band(void);       // button functions
+void MAIN_InZones(void);
 
 #endif
 
