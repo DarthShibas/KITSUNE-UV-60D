@@ -164,7 +164,7 @@ static const uint8_t powerCode[8] = {
     [OUTPUT_POWER_LOW4] = 0x20, [OUTPUT_POWER_LOW5] = 0x00, [OUTPUT_POWER_MID]  = 0x04, [OUTPUT_POWER_HIGH] = 0x08 };
 uint8_t RADIO_PowerCode(uint8_t power) { return powerCode[power & 7]; }
 
-// Only the US amateur bands transmit, and GMRS from a channel that is programmed for it. Everything else needs
+// Only the US amateur bands and the 30 GMRS channels transmit. Everything else needs
 // "TX lock" off in that channel or side. Never in the air band and on the weather stations.
 bool RADIO_TxAllowed(const VFO_Info_t *vfo)
 {
@@ -173,7 +173,7 @@ bool RADIO_TxAllowed(const VFO_Info_t *vfo)
         return false;
     if (!vfo->TX_LOCK || TX_freq_check(f) == 0)
         return true;
-    return gSetting_F_LOCK == F_LOCK_DEF && IS_MR_CHANNEL(vfo->CHANNEL_SAVE) &&
+    return gSetting_F_LOCK == F_LOCK_DEF && (f - 46255000u) % 1250 == 0 &&
         ((f >= 46255000 && f <= 46272500) || (f >= 46755000 && f <= 46772500));
 }
 

@@ -3,7 +3,7 @@
 Based on F4HWN v4.3. Changed files say so in their first line.
 
 **Transmitting** (`radio.c`, `frequencies.c`): one function decides, `RADIO_TxAllowed`. The default plan is the US amateur bands
-plus GMRS on channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
+plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, middle, high, user), 4 busy lock, 5-6 finer low power,
