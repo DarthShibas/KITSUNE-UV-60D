@@ -2,7 +2,7 @@
 
 # KITSUNE for the KSUN UV60D
 
-Firmware v1.1 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
+Firmware v1.2 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
 Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
 > **Tested in an emulator only, not yet on a real radio.** Use at your own risk and make the backup first.
@@ -12,9 +12,9 @@ Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.3 or later and choose **KSUN UV60D** at the top left.
 2. **Firmware > Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are in it.
 3. Switch the radio off. Hold **PTT** and switch it on: the lamp at the top lights and the screen stays dark. Let PTT go.
-4. **Install KITSUNE v1.1**, and don't touch the cable until it is finished. It takes about half a minute.
+4. **Install KITSUNE v1.2**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v1.1_UV60D.bin](firmware/KITSUNE_v1.1_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v1.2_UV60D.bin](firmware/KITSUNE_v1.2_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 The update mode is never overwritten: if something goes wrong, repeat from step 3.
 
 **Going back:** install egzumer's or another firmware's .bin the same way. The radio can't be asked for the firmware that is on it.
@@ -25,7 +25,7 @@ The update mode is never overwritten: if something goes wrong, repeat from step 
 
 - Your channels, names, scan lists, settings and calibration stay as they are, also in CHIRP's order
 - **Menus in plain words**, with the value below the name. They close by themselves after 20 seconds
-- **Spectrum** of whole bands: 10 m, 6 m, FM radio, air, 2 m, two emergency bands, weather, 1.25 m, 70 cm, GMRS, 33 cm, 23 cm.
+- **Spectrum** of whole bands: 10 m, 6 m, FM radio, air, 2 m, two emergency bands, weather, 1.25 m, 70 cm (420 to 480 MHz), GMRS, 33 cm, 23 cm.
   Up and Down go to the next real signal and listen to it; MENU takes it along
 - **Channel list** with the names
 - Weather stations, FM radio with memories, FM, AM with corrected gain and SSB receive (USB), 18 to 620 and 840 to 1300 MHz
