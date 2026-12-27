@@ -197,6 +197,10 @@ void SETTINGS_InitEEPROM(void)
 
     EEPROM_ReadBuffer(0x1BE0, gEeprom.KEYS + 5, KEYS_N - 5);
     EEPROM_ReadBuffer(0x1BEE, &gEeprom.EXTRA, 1);
+    if (!(gEeprom.EXTRA & EXTRA_TONE))      // the start tone was part of the start picture
+        gEeprom.EXTRA |= gEeprom.POWER_ON_DISPLAY_MODE <= POWER_ON_DISPLAY_MODE_SOUND ? EXTRA_TONE_ON : EXTRA_TONE_OFF;
+    if (gEeprom.POWER_ON_DISPLAY_MODE == POWER_ON_DISPLAY_MODE_SOUND)
+        gEeprom.POWER_ON_DISPLAY_MODE = POWER_ON_DISPLAY_MODE_NONE;
     for (unsigned int i = 0; i < KEYS_N; i++)
         if (gEeprom.KEYS[i] >= ACTION_OPT_LEN)
             gEeprom.KEYS[i] = ACTION_OPT_NONE;

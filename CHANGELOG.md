@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.12
+
+- **"Start: tone"** (menu 48, under "More settings", and in KITSUNE CPS 2.44) switches the beep at the start on and off. It was hidden in
+  "Start picture", which only chooses what is shown now. What you had set stays as it was. The menu numbers from 48 on are one higher
+- Update mode from the menu, new in v2.11, still has to be tried on a real radio: About (menu 34), MENU, then hold PTT, with the cable left in.
+  If the radio doesn't take it, it simply starts as usual
+- Tried in an emulator, with KITSUNE CPS reading and writing the new setting
+
 ## v2.11
 
 - **Update mode from the menu, to be tried:** About (menu 34), MENU, then hold PTT. The screen says UPDATE MODE, and the radio starts anew into

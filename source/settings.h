@@ -239,7 +239,8 @@ typedef struct {
 } EEPROM_Config_t;
 
 // 0 is the standard of each
-enum { EXTRA_NO_ARS = 1, EXTRA_TIME = 7 << 1, EXTRA_NO_LAMP = 1 << 4, EXTRA_SCAN_DARK = 1 << 5 };
+enum { EXTRA_NO_ARS = 1, EXTRA_TIME = 7 << 1, EXTRA_NO_LAMP = 1 << 4, EXTRA_SCAN_DARK = 1 << 5,
+    EXTRA_TONE = 3 << 6, EXTRA_TONE_ON = 1 << 6, EXTRA_TONE_OFF = 2 << 6 };      // neither: as "Start picture" was before v2.12
 
 extern EEPROM_Config_t gEeprom;
 

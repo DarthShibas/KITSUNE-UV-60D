@@ -204,6 +204,10 @@ void MENU_AcceptSetting(void)
             gEeprom.EXTRA = (gEeprom.EXTRA & ~EXTRA_SCAN_DARK) | (v ? 0 : EXTRA_SCAN_DARK);
             break;
 
+        case MENU_START_TONE:
+            gEeprom.EXTRA = (gEeprom.EXTRA & ~EXTRA_TONE) | (v ? EXTRA_TONE_ON : EXTRA_TONE_OFF);
+            break;
+
         case MENU_TIME:
             gEeprom.EXTRA = (gEeprom.EXTRA & ~EXTRA_TIME) | v << 1;
             break;
@@ -373,6 +377,7 @@ void MENU_ShowCurrentSetting(void)
         case MENU_ARS:    v = !(gEeprom.EXTRA & EXTRA_NO_ARS); break;
         case MENU_LAMP:   v = !(gEeprom.EXTRA & EXTRA_NO_LAMP); break;
         case MENU_SCAN_LAMP: v = !(gEeprom.EXTRA & EXTRA_SCAN_DARK); break;
+        case MENU_START_TONE: v = !!(gEeprom.EXTRA & EXTRA_TONE_ON); break;
         case MENU_TIME:   v = (gEeprom.EXTRA & EXTRA_TIME) >> 1; break;
         case MENU_SAVE:   v = gEeprom.BATTERY_SAVE != 0; break;
         case MENU_VOX:    v = gEeprom.VOX_SWITCH ? gEeprom.VOX_LEVEL + 1 : 0; break;

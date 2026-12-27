@@ -87,6 +87,7 @@ static const char menuNames[] =
     "RX TX timer\0"
     "Battery text\0"
     "Start picture\0"
+    "Start: tone\0"
     "Mic level bar\0"
     "Time limit alert\0"
     "End of TX alert\0"
@@ -127,6 +128,7 @@ static const uint8_t v_TOT[] = { 5, 11, 23, 35, 47, 59 };
 static const uint8_t v_ABR_MAX[] = { 2, 4, 6, 8, 10 };
 static const uint8_t v_ABR[] = { 61, 1, 2, 4, 6, 12, 60, 0 };
 static const uint8_t v_ABR_MIN[] = { 0, 1, 2, 4 };
+static const uint8_t v_PONMSG[] = { 0, 2, 3, 4 };
 static const uint8_t v_AUTOLK[] = { 0, 1, 2, 4, 20, 40 };
 static const uint8_t v_SET_OFF[] = { 0, 30, 60, 120 };
 
@@ -170,7 +172,8 @@ static const MenuChoice_t choices[] = {
     { MENU_SET_GUI, 2, sizes, NULL, VAR(gSetting_set_gui) },
     { MENU_SET_TMR, 2, offOn, NULL, VAR(gSetting_set_tmr) },
     { MENU_BAT_TXT, 3, "None\000Voltage\000Percent", NULL, VAR(gSetting_battery_text) },
-    { MENU_PONMSG, 5, "Everything\000Sound only\000Text\000Battery\000Nothing", NULL, VAR(gEeprom.POWER_ON_DISPLAY_MODE) },
+    { MENU_START_TONE, 2, offOn, NULL, NULL },
+    { MENU_PONMSG, 4, "Everything\000Text\000Battery\000Nothing", v_PONMSG, VAR(gEeprom.POWER_ON_DISPLAY_MODE) },
     { MENU_MIC_BAR, 2, offOn, NULL, VAR(gSetting_mic_bar) },
     { MENU_SET_TOT, 4, alerts, NULL, VAR(gSetting_set_tot) },
     { MENU_SET_EOT, 4, alerts, NULL, VAR(gSetting_set_eot) },
