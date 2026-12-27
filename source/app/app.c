@@ -1301,9 +1301,6 @@ void APP_TimeSlice500ms(void)
         BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, (counter == 0));
     }
 
-    if (gCurrentFunction != FUNCTION_TRANSMIT)
-        BATTERY_WaitWhileOff();
-
     if (gReducedService)
     {
         BOARD_ADC_GetBatteryInfo(&gBatteryCurrentVoltage, &gBatteryCurrent);

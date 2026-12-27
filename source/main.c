@@ -74,7 +74,6 @@ void Main(void)
 
     SYSTICK_Init();
     BOARD_Init();
-    BATTERY_WaitWhileOff();
 
     boot_counter_10ms = 250;   // 2.5 sec
 

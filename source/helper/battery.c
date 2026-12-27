@@ -17,11 +17,6 @@
 #include <assert.h>
 
 #include "battery.h"
-#include "board.h"
-#include "bsp/dp32g030/gpio.h"
-#include "ARMCM0.h"
-#include "driver/gpio.h"
-#include "driver/system.h"
 #include "driver/backlight.h"
 #include "driver/st7565.h"
 #include "functions.h"
@@ -110,10 +105,8 @@ unsigned int BATTERY_VoltsToPercent(const unsigned int voltage_10mV)
     return 0;
 }
 
-uint16_t gBatteryMeasured;
-
 // A programming cable lifts what the radio measures (8.12 V without it, 8.61 and 9.0 V with it, on a real
-// radio). It may look like a charger, and the rise may take some seconds. A battery itself never changes that fast, so a rise of
+// radio). It looks like a charger (the sensor goes from 0 to about 850), and the rise may take some seconds. A battery itself never changes that fast, so a rise of
 // more than 0.15 V is taken off until it goes away again. Called once a second while not transmitting
 uint16_t BATTERY_WithoutCable(const uint16_t Measured)
 {
@@ -125,8 +118,7 @@ uint16_t BATTERY_WithoutCable(const uint16_t Measured)
     const int      Most = gBatteryCalibration[3] * 85u / 76u;   // 8.5 V: more than a full battery can have
     const bool     bEnd = bCharging && !bNow && Measured <= Most;
 
-    bCharging        = bNow;
-    gBatteryMeasured = Measured;
+    bCharging = bNow;
 
     if (Usual == 0)
     {   // just switched on
@@ -157,37 +149,6 @@ uint16_t BATTERY_WithoutCable(const uint16_t Measured)
     else
         Usual += (Battery > Usual) - (Battery < Usual);
     return Battery;
-}
-
-// Switched off with a programming cable in, the cable can keep the processor half awake. Switched on again, it wouldn't
-// start anew. So wait in the dark until the battery is back, and then start properly, with PTT held into the update mode.
-// What is measured in that state isn't known: a change of two volts at once is the switch too, whatever the numbers are
-void BATTERY_WaitWhileOff(void)
-{
-    // no battery that runs the radio is below 5.7 V. The calibration isn't there yet at the start
-    const unsigned int Full = gBatteryCalibration[3] ? gBatteryCalibration[3] : 2000;
-    const unsigned int Off  = Full * 3 / 4;
-    uint16_t Voltage = 0, Current;
-
-    for (unsigned int i = 0; i < 3; i++)
-    {
-        BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
-        const int Change = Voltage - gBatteryMeasured;
-        if (Voltage >= Off && (gBatteryMeasured == 0 || (Change < (int)Full / 4 && Change > -(int)Full / 4)))
-            return;
-        SYSTEM_DelayMs(20);
-    }
-
-    BACKLIGHT_SetBrightness(0);
-    GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_FLASHLIGHT);
-    GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_AUDIO_PATH);
-    while (Voltage < Off + Full / 40)
-    {
-        SYSTEM_DelayMs(20);
-        BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
-    }
-    SYSTEM_DelayMs(50);
-    NVIC_SystemReset();
 }
 
 void BATTERY_GetReadings(const bool bDisplayBatteryLevel)

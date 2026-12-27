@@ -39,14 +39,13 @@ counts as all channels.
 
 **Off or left out**: Aircopy, alarm, 1750 Hz tone, DTMF calling, codes and decoder, PTT ID, compander, priority channels, the game, the scrambler (not allowed on amateur bands).
 
-**Battery** (`helper/battery.c`): a quick rise of more than 0.15 V is a programming cable and is taken off. Below about
-5.7 V the radio is switched off and only the cable feeds it: it waits, and restarts when the battery is back.
+**Battery** (`helper/battery.c`): a quick rise of more than 0.15 V is a programming cable and is taken off.
 
-**Size**: 60,012 of 61,440 bytes.
+**Size**: 59,712 of 61,440 bytes.
 
 ## Tests (emulator)
 
 Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); what the menu changes (`emulator/menu.py`); when it transmits (`emulator/test.py`); the battery reading
-and switching off and on with a cable in (`emulator/battery.py`); spectrum,
+with a cable in (`emulator/battery.py`); spectrum,
 FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS; more than an hour of random keys, also with an empty and with a random
 memory, without a fault and with the calibration unchanged.
