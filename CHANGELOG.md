@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.17
+
+- **Low is closer to 1 W.** Measured on a real radio, it was 0.84 W on 2 m and, with v2.16, 0.70 W on GMRS channel 1. By these numbers it is about
+  1 W on both now. Everything else stays: Medium on GMRS measured 2.58 W, as it should be
+- **Confirmed on a real radio:** a frequency shows right while it is typed
+
 ## v2.16
 
 - **A typed frequency shows as you type it:** 146.5-- and so on. Up to v2.15 the first three digits were behind the point, and the rest didn't show
