@@ -25,6 +25,7 @@ extern uint16_t          gBatteryCurrentVoltage;
 extern uint16_t          gBatteryCurrent;
 extern uint16_t          gBatteryVoltages[4];
 extern uint16_t          gBatteryVoltageAverage;
+extern uint16_t          gBatteryMeasured;
 extern uint8_t           gBatteryDisplayLevel;
 extern bool              gChargingWithTypeC;
 extern bool              gLowBatteryBlink;
@@ -43,6 +44,7 @@ typedef enum {
 
 unsigned int BATTERY_VoltsToPercent(unsigned int voltage_10mV);
 uint16_t BATTERY_WithoutCable(uint16_t Measured);
+void BATTERY_WaitWhileOff(void);
 void BATTERY_GetReadings(bool bDisplayBatteryLevel);
 void BATTERY_TimeSlice500ms(void);
 

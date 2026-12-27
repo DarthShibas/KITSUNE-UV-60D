@@ -17,6 +17,11 @@
 #include <assert.h>
 
 #include "battery.h"
+#include "board.h"
+#include "bsp/dp32g030/gpio.h"
+#include "ARMCM0.h"
+#include "driver/gpio.h"
+#include "driver/system.h"
 #include "driver/backlight.h"
 #include "driver/st7565.h"
 #include "functions.h"
@@ -105,50 +110,90 @@ unsigned int BATTERY_VoltsToPercent(const unsigned int voltage_10mV)
     return 0;
 }
 
-// A programming cable lifts what the radio measures (8.12 V without it, 8.61 and 9.0 V with it, on a real
-// radio). It looks like a charger (the sensor goes from 0 to about 850), and the rise may take some seconds. A battery itself never changes that fast, so a rise of
-// more than 0.15 V is taken off until it goes away again. Called once a second while not transmitting
+uint16_t gBatteryMeasured;
+
+// A programming cable lifts what the radio measures from 8.1 V to about 9 V, and the charging sensor from 0 to about 850,
+// both unsteady (measured on a real radio). So while the sensor says "charging", the lift is measured once and stays as it
+// is: nothing here adds up over time. The value shown follows slowly, so a sudden change isn't seen at all. Called four
+// times at the start, then once a second while not transmitting
 uint16_t BATTERY_WithoutCable(const uint16_t Measured)
 {
-    static int     Usual, Cable;
-    static uint8_t Settle;
-    static bool    bCharging;
-    const int      Step = gBatteryCalibration[3] / 50;      // 0.15 V
-    const bool     bNow = gBatteryCurrent > 500;
-    const int      Most = gBatteryCalibration[3] * 85u / 76u;   // 8.5 V: more than a full battery can have
-    const bool     bEnd = bCharging && !bNow && Measured <= Most;
+    enum { SETTLE = 12 };
+    static uint8_t Start = 4 + 5, Settle;
+    static bool    bLifted;
+    static int     Shown, Lift, Sum;
+    const int      Most = gBatteryCalibration[3] * 85u / 76u;       // 8.5 V: more than a full battery can have
+    int            Battery = Measured;
 
-    bCharging = bNow;
+    gBatteryMeasured = Measured;
 
-    if (Usual == 0)
-    {   // just switched on
-        Cable = (Measured > Most) ? gBatteryCalibration[3] * 11u / 95u : 0;
-        Usual = Measured - Cable;
+    if (gBatteryCurrent > 500 && !bLifted)
+    {
+        bLifted = true;
+        Settle  = SETTLE;
+        Sum     = 0;
+        Lift    = 0;
+    }
+    else if (gBatteryCurrent < 200)
+        bLifted = false;
+
+    if (Start)
+    {   // the first seconds count anew each time: the voltage may still be rising. 0.88 V is the cable
+        Start--;
+        Settle = 0;
+        Shown  = (Battery > Most) ? Battery - gBatteryCalibration[3] * 11u / 95u : Battery;
+        return Shown;
     }
 
-    int Battery = Measured - Cable;
-    if (Cable && (bEnd || Battery < Usual - Cable * 2 / 3))
-    {   // pulled out
-        Cable   = 0;
-        Settle  = 10;
-        Battery = Measured;
-        Usual   = Measured;
-    }
-    else if (Battery > Usual + Step || (Cable && (Settle || !bNow) && Battery > Usual))
-    {   // plugged in, and still rising
-        if (Battery > Usual + Step)
-            Settle = 10;
-        Cable  += Battery - Usual;
-        Battery = Usual;
+    if (Battery > Most)
+        return Shown;                       // the cable, for certain
+
+    if (bLifted)
+    {
+        if (Settle)
+        {
+            if (--Settle < 4)
+                Sum += Battery;
+            if (Settle == 0 && Sum / 4 > Shown)
+                Lift = Sum / 4 - Shown;
+            return Shown;
+        }
+        Battery -= Lift;
     }
 
-    if (Settle)
-        Settle--;
-    if (!Cable && Settle && Battery < Usual)
-        Usual = Battery;
-    else
-        Usual += (Battery > Usual) - (Battery < Usual);
-    return Battery;
+    Shown += (Battery > Shown + 3) ? 3 : (Battery < Shown - 3) ? -3 : Battery - Shown;      // 0.01 V a second
+    return Shown;
+}
+
+// Switched off with a programming cable in, the cable can keep the processor half awake. Switched on again, it wouldn't
+// start anew. So wait in the dark until the battery is back, and then start properly, with PTT held into the update mode.
+// What is measured in that state isn't known: a change of two volts at once is the switch too, whatever the numbers are
+void BATTERY_WaitWhileOff(void)
+{
+    // no battery that runs the radio is below 5.7 V. The calibration isn't there yet at the start
+    const unsigned int Full = gBatteryCalibration[3] ? gBatteryCalibration[3] : 2000;
+    const unsigned int Off  = Full * 3 / 4;
+    uint16_t Voltage = 0, Current;
+
+    for (unsigned int i = 0; i < 3; i++)
+    {
+        BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
+        const int Change = Voltage - gBatteryMeasured;
+        if (Voltage >= Off && (gBatteryMeasured == 0 || (Change < (int)Full / 4 && Change > -(int)Full / 4)))
+            return;
+        SYSTEM_DelayMs(20);
+    }
+
+    BACKLIGHT_SetBrightness(0);
+    GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_FLASHLIGHT);
+    GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_AUDIO_PATH);
+    while (Voltage < Off + Full / 40)
+    {
+        SYSTEM_DelayMs(20);
+        BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
+    }
+    SYSTEM_DelayMs(50);
+    NVIC_SystemReset();
 }
 
 void BATTERY_GetReadings(const bool bDisplayBatteryLevel)

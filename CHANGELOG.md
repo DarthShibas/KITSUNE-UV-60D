@@ -2,14 +2,19 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.9
+
+- **The battery reading with a programming cable, done differently.** In v2.7 it could run down to "low battery" while the cable was in,
+  although the battery was fine. The lift of the cable is measured once now, and nothing adds up over time
+- **Switched on with the cable in:** a first reading that is too low doesn't stay any more. Whether the radio starts at all with the cable in
+  differs: on the real radio it did sometimes. Switching on first and plugging the cable in second always works
+- While it charges over USB-C, the battery can show a little less than before. The right value comes when the charger is unplugged
+- **About** (menu 34) keeps the line "Test" for now: what the radio really measures, and its charging sensor
+- This way of reading was tried only in an emulator, with the numbers of a real radio
+
 ## v2.8
 
-- **The battery reading with a programming cable is right now, confirmed on a real radio:** the cable lifts the voltage from 8.1 V to about
-  9 V and looks like a charger, and KITSUNE still shows 8.1 V instead of 100%
-- While it charges over USB-C, the battery can show a little less than before. The right value comes when the charger is unplugged
-- **Switching on with the cable in doesn't work** on the radio that was tried: it stays dark, with and without PTT. That is before KITSUNE
-  starts, so no firmware can change it, and what v2.6 and v2.7 tried is out again. Switch on first, then plug the cable in
-- The line "Test" in About (menu 34) is gone
+- Never offered in KITSUNE CPS: it had the fault of v2.7 with the battery reading
 
 ## v2.7
 
