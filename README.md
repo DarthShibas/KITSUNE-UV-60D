@@ -5,7 +5,7 @@
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. The transmit power hasn't been measured yet.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
