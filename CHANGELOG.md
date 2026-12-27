@@ -6,8 +6,8 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - **Low and Medium are stronger.** Measured on a real radio at 146.520 and 446.000 MHz, v2.14 gave 0.38 and 0.37 W on Low and 1.76 and 2.03 W on
   Medium. By these numbers Low is about 1 W now, and Medium about 2.5 W. High stays as it was: 4.85 and 4.2 W
-- **GMRS channels 8 to 14** get the level that measured 0.37 W at 446 MHz, a little more than before and still below their half watt
-- The new Low and Medium are calculated, and still have to be measured
+- **GMRS channels 8 to 14** are a little stronger than before, and still below their half watt
+- Measured with v2.15 on the same radio, at 146.520 and 446.000 MHz: Low 0.84 and 1.01 W, Medium 2.68 and 3.00 W. GMRS channel 8: 0.26 W
 
 ## v2.14
 

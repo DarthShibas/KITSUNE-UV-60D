@@ -6,6 +6,7 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
 With w = 37/64 of the factory's low value and m = 53/64 of its mid one, low is halfway from w to m, and medium 19/64 of the way from m to high.
 Measured at 146.52 / 446.00 MHz: w 0.38 / 0.37 W, m 1.76 / 2.03 W, high 4.85 / 4.2 W. GMRS 8 to 14 get w, and narrow.
+Measured with v2.15: low 0.84 / 1.01 W, medium 2.68 / 3.00 W, GMRS channel 8 0.26 W.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of

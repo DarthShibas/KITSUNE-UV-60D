@@ -5,7 +5,7 @@
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. So is high power; the new low and medium still have to be measured.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -33,8 +33,8 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 
 - **Low and Medium are stronger.** Measured on a real radio at 146.520 and 446.000 MHz, v2.14 gave 0.38 and 0.37 W on Low and 1.76 and 2.03 W on
   Medium. By these numbers Low is about 1 W now, and Medium about 2.5 W. High stays as it was: 4.85 and 4.2 W
-- **GMRS channels 8 to 14** get the level that measured 0.37 W at 446 MHz, a little more than before and still below their half watt
-- The new Low and Medium are calculated, and still have to be measured
+- **GMRS channels 8 to 14** are a little stronger than before, and still below their half watt
+- Measured with v2.15 on the same radio, at 146.520 and 446.000 MHz: Low 0.84 and 1.01 W, Medium 2.68 and 3.00 W. GMRS channel 8: 0.26 W
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -86,11 +86,12 @@ reset): hold PTT and side key 1 while switching on.
 
 | | Low | Medium | High |
 |---|---|---|---|
-| 2 m, at 146.520 MHz | 1 W | 2.5 W | **4.85 W** |
-| 70 cm, at 446.000 MHz | 1 W | 2.6 W | **4.2 W** |
+| 2 m, at 146.520 MHz | **0.84 W** | **2.68 W** | **4.85 W** |
+| 70 cm, at 446.000 MHz | **1.01 W** | **3.00 W** | **4.2 W** |
+| GMRS 8 to 14, on channel 8 | **0.26 W** | **0.26 W** | **0.26 W** |
 
-Bold: measured on one radio. High is what the factory calibrated. Low and medium are calculated from measurements of v2.14, and other radios may
-differ a little. 1.25 m and GMRS haven't been measured. GMRS channels 8 to 14
+All measured on one radio with a watt meter; other radios may differ a little. High is what the factory calibrated. 1.25 m and the other
+GMRS channels haven't been measured. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 
 ## When it transmits
