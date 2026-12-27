@@ -81,21 +81,15 @@ void UI_DisplayWelcome(void)
     ST7565_BlitFullScreen();
 }
 
-void UI_DisplayNotice(const char *pBig, const char *pLine1, const char *pLine2)
-{
-    memset(gStatusLine, 0, sizeof(gStatusLine));
-    UI_DisplayClear();
-    UI_PrintString(pBig, 0, 127, 1, 10);
-    UI_PrintStringSmallNormal(pLine1, 0, 127, 4);
-    UI_PrintStringSmallNormal(pLine2, 0, 127, 5);
-    ST7565_BlitStatusLine();
-    ST7565_BlitFullScreen();
-}
-
 // While a computer reads or writes: the same screen as on the RT-752. Nothing else draws until it has gone
 void UI_DisplayLink(const char *pWhat)
 {
     gPcLink = false;
-    UI_DisplayNotice("PC LINK", pWhat, "");
+    memset(gStatusLine, 0, sizeof(gStatusLine));
+    UI_DisplayClear();
+    UI_PrintString("PC LINK", 0, 127, 1, 10);
+    UI_PrintStringSmallNormal(pWhat, 0, 127, 4);
+    ST7565_BlitStatusLine();
+    ST7565_BlitFullScreen();
     gPcLink = true;
 }

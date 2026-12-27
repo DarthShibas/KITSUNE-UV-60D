@@ -354,7 +354,7 @@ static void words(char *p)
         }
 
         case MENU_VOL:
-            sprintf(p, "%s\n%u.%02u V  %u%%\nMENU: update", Version, gBatteryVoltageAverage / 100, gBatteryVoltageAverage % 100,
+            sprintf(p, "%s\nUV60D\n%u.%02u V  %u%%", Version, gBatteryVoltageAverage / 100, gBatteryVoltageAverage % 100,
                 BATTERY_VoltsToPercent(gBatteryVoltageAverage));
             break;
 

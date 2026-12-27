@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.13
+
+- **Update mode from the menu is out again.** On a real radio the factory's loader doesn't take it: it only starts when the radio is switched on
+  with PTT held. That way stays, and the screen stays dark during an update
+- About (menu 34) shows the version, the radio and the battery again, and MENU does nothing there
+
 ## v2.12
 
 - **"Start: tone"** (menu 48, under "More settings", and in KITSUNE CPS 2.44) switches the beep at the start on and off. It was hidden in
