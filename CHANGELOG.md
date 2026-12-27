@@ -1,0 +1,66 @@
+# Changes: KITSUNE for the KSUN UV60D
+
+Newest first. What the current version does as a whole is on the [front page](README.md).
+
+## v2.4
+
+- **The lamp flashes** green while a computer reads the radio, red while it writes, and green while the radio scans. **Scan lamp** (menu 29, and in
+  KITSUNE CPS) switches the last one off
+- The menu numbers after 28 are one higher
+- During a firmware update the factory's loader runs, not KITSUNE: its lamp stays on and can't be made to flash
+
+## v2.3
+
+- **The buttons and settings of all MIKA and KITSUNE radios are the same now.** Side key 1 power, held spectrum; side key 2 weather, held
+  monitor; hold 0 for FM broadcast and 1 to scan; `#` channels or VFO; EXIT goes back, and on the main screen between A and B
+- **The first start sets them once**, so buttons and settings you had changed go back to the standard: transmit limit 3 minutes, light
+  30 seconds, dual watch on, scan goes on after the signal, key beep on, roger beep, VOX and weather alert off. The squelch,
+  your channels and stations stay
+- **40 FM stations** instead of 20
+- `#` pressed changes between channels and VFO. It used to wait for a second key; squelch, step and the tone finder are in the menu
+- Hold 0 in the FM radio to leave it
+
+## v2.2
+
+- **Low, Medium, High, the same on every MIKA and KITSUNE radio, and nothing else:** low 1 W, medium about half of high (2.5 W), high
+  what the factory calibrated (about 5 W). User and the five finer low powers are gone; channels that had them are on Low now.
+  Low and medium are calculated from the factory's calibration and haven't been measured yet
+- GMRS channels 8 to 14 (467.5625 to 467.7125 MHz) always transmit narrow and with half a watt at most, as the FCC's rules ask
+
+## v2.1
+
+- **The menu of the other KITSUNE and MIKA radios:** the same order, names and plain values, 34 items instead of 83. What is rarely
+  needed is behind **More settings**
+- RX and TX tone are one item each, CTCSS first, then DCS. In RX tone, `*` finds the tone of the station you hear
+- **What the menu changes on a channel is kept.** Up to v2.0 power, tones and the like were lost with the next channel
+- **A frequency stays as it was typed.** It used to be moved to the step: 146.520 could become 146.51875
+- **Automatic repeater shift** in the VFO by the US band plan, receive lamp, menu time out
+- Power is Low, Mid, High, or User for a finer level from the menu (until v2.2)
+- Save to channel starts at the first free channel and takes the automatic shift along
+- Gone: the compander, DTMF up and down codes, PTT ID, the DTMF decoder and priority channels. Cross band and sending DTMF codes stay
+- 5,000 lines of code for things this radio doesn't have are out of the source
+
+Your settings, buttons and channels from v2.0 stay.
+
+## v2.0
+
+It works like the other KITSUNE and MIKA radios now:
+
+- **Each key held down does what is printed on it**, and F then the key does the same
+- `*` scans, EXIT changes between channels and VFO, holding M opens the channel list, holding `*` the spectrum
+- **Every button can be changed**, in the radio's menu or on the Buttons page of KITSUNE CPS. All settings are in the CPS too
+- **Zones:** the three scan lists now keep Up and Down, the channel list and the scan inside a group of channels. No channel has to
+  be in one, and All channels is always there. The top line shows the zone, for example Z1
+- **A scan ends where it is:** EXIT stays on the station that is heard, or else on the channel it is at. Up and Down go on in that
+  direction. Before, it could jump back
+- The menu has the names and the order of the other radios
+
+The first start sets the standard buttons and All channels. Your channels and other settings stay.
+
+## v1.3
+
+- **FM radio** with the same keys as all MIKA and KITSUNE radios (below), 20 stations with names, signal bars and a dial. KITSUNE CPS
+  has them on the FM memory page. The automatic scan that erased all stored stations is gone
+- **Spectrum**: measures how long the signal meter needs on each band and holds the receiver's gain still, so the bars and the
+  dotted line stay put. Up or Down pressed before the first picture is done is remembered
+- **Scan**: EXIT or MENU ends it on the station you hear, or else on the channel it is at. Before, it went back to the last station heard

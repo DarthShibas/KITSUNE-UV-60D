@@ -1,0 +1,21 @@
+{
+ "version": [
+  "build.sh",
+  "'KITSUNE v([\\d.]+)'"
+ ],
+ "firmware": "firmware/KITSUNE_v{v}_UV60D.bin",
+ "changelog": "v{v}",
+ "headings": [
+  "Highlights",
+  "New in v{v}",
+  "Install",
+  "Buttons and settings",
+  "Transmit power",
+  "When it transmits",
+  "What it can't do",
+  "Build",
+  "The other radios",
+  "License"
+ ],
+ "pictures": "2.4"
+}
