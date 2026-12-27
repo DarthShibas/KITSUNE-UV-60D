@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.17 for the KSUN UV60D
+# KITSUNE v2.18 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -14,7 +14,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - **A menu in plain words:** 34 items instead of 83, in the order of the other radios. What is rarely needed is behind **More settings**
 - **Spectrum** of one whole band at a time. Up and Down go from signal to signal, not to noise, and play what is there
 - **FM broadcast** with 40 stations with names, signal bars and a dial
-- **Weather radio** and a channel list with names
+- **Weather radio:** NOAA WX1 to WX7 with Up, Down or 1 to 7. And a channel list with names
 - **Three zones** that keep Up and Down, the channel list and the scan inside a group of channels
 - **A frequency stays as it was typed**, and what the menu changes on a channel is kept
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
@@ -29,11 +29,14 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.17
+## New in v2.18
 
-- **Low is closer to 1 W.** Measured on a real radio, it was 0.84 W on 2 m and, with v2.16, 0.70 W on GMRS channel 1. By these numbers it is about
-  1 W on both now. Everything else stays: Medium on GMRS measured 2.58 W, as it should be
-- **Confirmed on a real radio:** a frequency shows right while it is typed
+- **Weather channels have their names:** NOAA WX1 to WX7 with the frequency below, as on the other radios. The three beyond these are gone
+- **Up and Down change the weather channel, always.** With "Weather alert" on, the radio went straight back to the station it had found. Now it
+  searches when the weather button is pressed, and what you choose with Up, Down or 1 to 7 stays
+- The reception timer no longer prints over the small WX sign at the top left
+- "Weather alert" on this radio only searches for a station that is on the air. It doesn't listen for the warning tone
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -44,9 +47,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.17**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.18**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.17_UV60D.bin](firmware/KITSUNE_v2.17_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.18_UV60D.bin](firmware/KITSUNE_v2.18_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 

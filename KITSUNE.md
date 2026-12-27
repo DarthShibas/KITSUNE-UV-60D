@@ -47,12 +47,12 @@ shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`),
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 60,472 of 61,440 bytes.
+**Size**: 60,572 of 61,440 bytes.
 
 ## Tests (emulator)
 
 Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); what the menu changes (`emulator/menu.py`); when it transmits (`emulator/test.py`); the battery reading
 with a cable in (`emulator/battery.py`); spectrum,
 FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS
-and the screen meanwhile (`emulator/link.py`); more than an hour of random keys, also with an empty and with a random
+and the screen meanwhile (`emulator/link.py`); the weather channels (`emulator/weather.py`); more than an hour of random keys, also with an empty and with a random
 memory, without a fault and with the calibration unchanged.

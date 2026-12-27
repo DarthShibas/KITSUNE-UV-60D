@@ -48,7 +48,7 @@ enum {
     FREQ_CHANNEL_FIRST = 200u,
     FREQ_CHANNEL_LAST  = 206u,
     NOAA_CHANNEL_FIRST = 207u,
-    NOAA_CHANNEL_LAST  = 216u,
+    NOAA_CHANNEL_LAST  = 213u,      // WX1 to WX7, as on the other radios
     LAST_CHANNEL
 };
 
@@ -295,6 +295,7 @@ extern uint8_t               gBackup_CROSS_BAND_RX_TX;
 extern uint8_t               gScanDelay_10ms;
 extern uint8_t               gFSKWriteIndex;
     extern bool              gIsNoaaMode;
+    extern bool              gNoaaStay;     // chosen by hand: don't search for another one
     extern uint8_t           gNoaaChannel;
 extern volatile bool         gNextTimeslice;
 extern bool                  gUpdateDisplay;

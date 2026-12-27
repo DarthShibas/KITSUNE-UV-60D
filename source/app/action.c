@@ -69,6 +69,7 @@ static void ACTION_FindTone(void)      { ACTION_Finder(true); }
 static void ACTION_Weather(void)
 {
     const uint8_t v = gEeprom.TX_VFO;
+    gNoaaStay = false;
     ShowSide(IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE) ? gEeprom.MrChannel[v] : gEeprom.NoaaChannel[v]);
 }
 

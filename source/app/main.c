@@ -204,6 +204,17 @@ void channelMove(uint16_t Channel)
     return;
 }
 
+// WX1 to WX7, chosen with a key: with "Weather alert" on, the search for a station must not take it away again
+static void Weather(uint8_t Vfo, uint8_t n)
+{
+    gNoaaStay                  = true;
+    gNoaaChannel               = n;
+    gEeprom.NoaaChannel[Vfo]   = NOAA_CHANNEL_FIRST + n;
+    gEeprom.ScreenChannel[Vfo] = NOAA_CHANNEL_FIRST + n;
+    gRequestSaveVFO            = true;
+    gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
+}
+
 void channelMoveSwitch(void) {
     if (IS_MR_CHANNEL(gTxVfo->CHANNEL_SAVE)) { // user is entering channel number
         uint16_t Channel = 0;
@@ -374,20 +385,10 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             else
             if (IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE))
             {   // user is entering NOAA channel
-                if (gInputBoxIndex != 2) {
-                    gRequestDisplayScreen = DISPLAY_MAIN;
-                    return;
-                }
-
-                gInputBoxIndex = 0;
-
-                uint8_t Channel = (gInputBox[0] * 10) + gInputBox[1];
-                if (Channel >= 1 && Channel <= ARRAY_SIZE(NoaaFrequencyTable)) {
-                    Channel                   += NOAA_CHANNEL_FIRST;
-                    gEeprom.NoaaChannel[Vfo]   = Channel;
-                    gEeprom.ScreenChannel[Vfo] = Channel;
-                    gRequestSaveVFO            = true;
-                    gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
+                const uint8_t n = gInputBox[0];
+                gInputBoxIndex  = 0;
+                if (n >= 1 && n <= 7) {
+                    Weather(Vfo, n - 1);
                     return;
                 }
             }
@@ -600,9 +601,8 @@ static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
             }
         }
         else {
-            Channel = NOAA_CHANNEL_FIRST + NUMBER_AddWithWraparound(gEeprom.ScreenChannel[gEeprom.TX_VFO] - NOAA_CHANNEL_FIRST, Direction, 0, 9);
-            gEeprom.NoaaChannel[gEeprom.TX_VFO] = Channel;
-            gEeprom.ScreenChannel[gEeprom.TX_VFO] = Channel;
+            Weather(gEeprom.TX_VFO, NUMBER_AddWithWraparound(Channel - NOAA_CHANNEL_FIRST, Direction, 0, 6));
+            return;
         }
 
         gRequestSaveVFO   = true;

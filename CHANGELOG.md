@@ -2,6 +2,15 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.18
+
+- **Weather channels have their names:** NOAA WX1 to WX7 with the frequency below, as on the other radios. The three beyond these are gone
+- **Up and Down change the weather channel, always.** With "Weather alert" on, the radio went straight back to the station it had found. Now it
+  searches when the weather button is pressed, and what you choose with Up, Down or 1 to 7 stays
+- The reception timer no longer prints over the small WX sign at the top left
+- "Weather alert" on this radio only searches for a station that is on the air. It doesn't listen for the warning tone
+- Tried in an emulator, not on a real radio yet
+
 ## v2.17
 
 - **Low is closer to 1 W.** Measured on a real radio, it was 0.84 W on 2 m and, with v2.16, 0.70 W on GMRS channel 1. By these numbers it is about

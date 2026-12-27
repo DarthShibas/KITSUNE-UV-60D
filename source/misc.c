@@ -209,6 +209,7 @@ uint8_t           gScanDelay_10ms;
 uint8_t           gFSKWriteIndex;
 
     bool          gIsNoaaMode;
+    bool          gNoaaStay;
     uint8_t       gNoaaChannel;
 
 bool              gUpdateDisplay;

@@ -517,7 +517,7 @@ uint32_t APP_SetFrequencyByStep(VFO_Info_t *pInfo, int8_t direction)
 
     static void NOAA_IncreaseChannel(void)
     {
-        if (++gNoaaChannel > 9)
+        if (!gNoaaStay && ++gNoaaChannel > 6)
             gNoaaChannel = 0;
     }
 

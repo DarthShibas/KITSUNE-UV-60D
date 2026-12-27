@@ -59,7 +59,8 @@ void UI_DisplayStatus()
     unsigned int x    = 0;
 
     // NOAA indicator
-    if (!(gScanStateDir != SCAN_OFF || SCANNER_IsScanning()) && gIsNoaaMode) { // NOASS SCAN indicator
+    if (!(gScanStateDir != SCAN_OFF || SCANNER_IsScanning()) && gIsNoaaMode && !(FUNCTION_IsRx() && gSetting_set_tmr)) {    // the timer is there too
+        // NOASS SCAN indicator
         memcpy(line + x, BITMAP_NOAA, sizeof(BITMAP_NOAA));
     }
     // Power Save indicator

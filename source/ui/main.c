@@ -571,18 +571,6 @@ void UI_DisplayMain(void)
             const unsigned int x = 2;
             UI_PrintStringSmallNormal("VFO", x, 0, line + 1);
         }
-        else
-        {
-            if (gInputBoxIndex == 0 || gEeprom.TX_VFO != vfo_num)
-            {   // channel number
-                sprintf(String, "W%u", 1 + gEeprom.ScreenChannel[vfo_num] - NOAA_CHANNEL_FIRST);
-            }
-            else
-            {   // user entering channel number
-                sprintf(String, "N%u%u", '0' + gInputBox[0], '0' + gInputBox[1]);
-            }
-            UI_PrintStringSmallNormal(String, 7, 0, line + 1);
-        }
 
         // ************
 
@@ -744,6 +732,18 @@ void UI_DisplayMain(void)
 
                         break;
                 }
+            }
+            else if (IS_NOAA_CHANNEL(gEeprom.ScreenChannel[vfo_num]))
+            {   // a weather station: its name as on the other radios, and the frequency, like a channel
+                sprintf(String, "NOAA WX%u", gEeprom.ScreenChannel[vfo_num] - NOAA_CHANNEL_FIRST + 1);
+                if (isMainOnly())
+                    UI_PrintString(String, 32, 0, line, 8);
+                else if (activeTxVFO == vfo_num)
+                    UI_PrintStringSmallBold(String, 32 + 4, 0, line);
+                else
+                    UI_PrintStringSmallNormal(String, 32 + 4, 0, line);
+                sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
+                UI_PrintStringSmallNormal(String, 32 + 4, 0, line + (isMainOnly() ? 3 : 1));
             }
             else
             {   // frequency mode
