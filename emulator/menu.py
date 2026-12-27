@@ -7,7 +7,7 @@ def run(c,img=None): return _run(c,img or image(**STD))
 def t(name,got,want):
     global bad; ok=got==want; bad+=not ok; print('ok ' if ok else 'BAD',name,got if ok else (got,'want',want))
 def item(n,steps=0,k='up',pre=[]): return pre+['menu','run 200']+list('%02d'%n)+['run 200','menu','run 200']+[k]*steps+['menu','run 700','exit','run 700']
-more=lambda n,s=0,k='up': ['menu','run 200','3','4','run 200','menu','run 200']+list('%02d'%n)+['run 200','menu','run 200']+[k]*s+['menu','run 700','exit','run 700']
+more=lambda n,s=0,k='up': ['menu','run 200','3','5','run 200','menu','run 200']+list('%02d'%n)+['run 200','menu','run 200']+[k]*s+['menu','run 700','exit','run 700']
 def e(r,i=0): return ee(r)[i]
 r=run(item(3,1)+['eepeek 000c 1']); t('power of a channel is kept',e(r)[0]&0x6c in(0,4,8,0x0c),True)
 r=run(item(3,2,'dn')+['eepeek 000c 1']); t('power: High, two down: Low',e(r)[0]&0x6c,0)
@@ -30,10 +30,13 @@ r=run(item(22,3)+['eepeek 0e75 2']); t('VOX 3',list(e(r)),[1,2])
 r=run(item(25,1,'dn')+['eepeek 0e78 1']); t('brightness 4 of 5',e(r)[0],8)
 r=run(item(26,1)+['eepeek 0e7d 1']); t('light: 5 min, up: always off',e(r)[0],0)
 r=run(item(28,1)+['sig 14600000 200','run 1500','bk 1','sig','run 500','sig 14600000 200','run 1500']); t('receive lamp off',e(run(item(28,1)+['eepeek 1bee 1']))[0],16)
-r=run(item(30,3)+['menu','run 25000','key 9','run 1500','eepeek 1bee 1','shot '+W+'/n1']); t('menu stays open',e(r)[0],6)
-r=run(item(31,1)+['eepeek 0e7b 1']); t('battery saver on',e(r)[0],4)
-r=run(more(35,1)+['eepeek 000c 1']); t('TX lock off',e(r)[0]&0x80,0x80)
-r=run(more(59,1)+['eepeek 1be0 1']); t('another function for holding 0',e(r)[0]!=7,True)
+def lamp(c,ms='2500'):
+    w=[int(x,16)&1 for x in re.findall(r'BKW 33=(\w+)',run(c+['3 900' and H('1'),'run 1000','bk 1','run '+ms]).split('eepeek')[-1])]; return sum(a!=b for a,b in zip(w,w[1:]))
+t('the lamp flashes while scanning',lamp([])>=20,True); t('and not when it is switched off',lamp(item(29,1)),0)
+r=run(item(31,3)+['menu','run 25000','key 9','run 1500','eepeek 1bee 1','shot '+W+'/n1']); t('menu stays open',e(r)[0],6)
+r=run(item(32,1)+['eepeek 0e7b 1']); t('battery saver on',e(r)[0],4)
+r=run(more(36,1)+['eepeek 000c 1']); t('TX lock off',e(r)[0]&0x80,0x80)
+r=run(more(60,1)+['eepeek 1be0 1']); t('another function for holding 0',e(r)[0]!=7,True)
 r=run(['menu','run 200','1','3','run 200','menu','run 200','menu','run 200','menu','run 900','eepeek 0d60 1']); t('channel 1 deleted',e(r)[0]&7,7)
 r=run(['3 900' and H('8'),'run 400']+item(3,1)+['eepeek 000c 1']); t('reverse is not kept',e(r)[0]&1,0)
 r=run(['copy 14600000','sig 14600000 200','tone 1000','menu','run 200','0','6','run 200','menu','run 300','*','run 3000','shot '+W+'/tone']); 

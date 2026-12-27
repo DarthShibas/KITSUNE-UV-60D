@@ -1093,6 +1093,19 @@ static void CheckKeys(void)
     }
 }
 
+// The lamp flashes while the radio scans. A signal has it for itself
+static void ScanLamp(void)
+{
+    static uint8_t Tick;
+    static bool    bOn;
+    const bool     bWant = gScanStateDir != SCAN_OFF && !g_SquelchLost && gCurrentFunction != FUNCTION_TRANSMIT &&
+        !(gEeprom.EXTRA & EXTRA_SCAN_DARK) && (++Tick & 8);
+
+    if (bWant || (bOn && !g_SquelchLost))
+        BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, bWant);
+    bOn = bWant;
+}
+
 void APP_TimeSlice10ms(void)
 {
     gNextTimeslice = false;
@@ -1113,6 +1126,8 @@ void APP_TimeSlice10ms(void)
 
     if (gCurrentFunction != FUNCTION_POWER_SAVE || !gRxIdleMode)
         CheckRadioInterrupts();
+
+    ScanLamp();
 
     if (gCurrentFunction == FUNCTION_TRANSMIT)
     {   // transmitting
@@ -1195,7 +1210,8 @@ void APP_TimeSlice500ms(void)
     gNextTimeslice_500ms = false;
     bool exit_menu = false;
 
-    // Skipped authentic device check
+    if (gSerialConfigCountDown_500ms == 0)
+        UART_LampOff();
 
     if (gKeypadLocked > 0)
         if (--gKeypadLocked == 0)

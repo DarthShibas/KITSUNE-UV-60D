@@ -68,6 +68,7 @@ static const char menuNames[] =
     "Light\0"
     "Standby screen\0"
     "Receive lamp\0"
+    "Scan lamp\0"
     "Key beep\0"
     "Menu time out\0"
     "Battery saver\0"
@@ -154,6 +155,7 @@ static const MenuChoice_t choices[] = {
     { MENU_ABR, 8, "Always on\0005 s\00010 s\00020 s\00030 s\0001 min\0005 min\000Always off", v_ABR, VAR(gEeprom.BACKLIGHT_TIME) },
     { MENU_ABR_MIN, 4, "Black\000Very dim\000Dim\000Less dim", v_ABR_MIN, VAR(gEeprom.BACKLIGHT_MIN) },
     { MENU_LAMP, 2, offOn, NULL, NULL },
+    { MENU_SCAN_LAMP, 2, offOn, NULL, NULL },
     { MENU_BEEP, 2, offOn, NULL, VAR(gEeprom.BEEP_CONTROL) },
     { MENU_TIME, 5, "20 s\00030 s\0001 min\000Never\00010 s", NULL, NULL },
     { MENU_SAVE, 2, offOn, NULL, NULL },

@@ -176,6 +176,29 @@ static void SendVersion(void)
     SendReply(&Reply, sizeof(Reply));
 }
 
+// The lamp flashes while a computer reads (green) or writes (red), as on all KITSUNE and MIKA radios
+static bool bLamp;
+static void Flash(BK4819_GPIO_PIN_t Lamp)
+{
+    static uint8_t Blocks;
+
+    if (++Blocks & 3)
+        return;
+    bLamp ^= 1;
+    BK4819_ToggleGpioOut(Lamp == BK4819_GPIO5_PIN1_RED ? BK4819_GPIO6_PIN2_GREEN : BK4819_GPIO5_PIN1_RED, false);
+    BK4819_ToggleGpioOut(Lamp, bLamp);
+}
+
+// The computer has gone without a word
+void UART_LampOff(void)
+{
+    if (!bLamp)
+        return;
+    bLamp = false;
+    BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, false);
+    BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, false);
+}
+
 // session init, sends back version info and state
 // timestamp is a session id really
 static void CMD_0514(const uint8_t *pBuffer)
@@ -217,6 +240,7 @@ static void CMD_051B(const uint8_t *pBuffer)
     if (bHasCustomAesKey)
         bLocked = gIsLocked;
 
+    Flash(BK4819_GPIO6_PIN2_GREEN);
     if (!bLocked)
         EEPROM_ReadBuffer(pCmd->Offset, Reply.Data.Data, pCmd->Size);
 
@@ -246,6 +270,7 @@ static void CMD_051D(const uint8_t *pBuffer)
 
     bIsLocked = bHasCustomAesKey ? gIsLocked : bHasCustomAesKey;
 
+    Flash(BK4819_GPIO5_PIN1_RED);
     if (!bIsLocked)
     {
         unsigned int i;

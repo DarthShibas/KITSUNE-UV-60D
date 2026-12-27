@@ -2,10 +2,17 @@
 
 # KITSUNE for the KSUN UV60D
 
-Firmware v2.3 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
+Firmware v2.4 for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030 processor).
 Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
 > **Tested in an emulator. On a real radio, only the FM radio of v2.0 has been confirmed so far.** Use at your own risk and make the backup first.
+
+## New in v2.4
+
+- **The lamp flashes** green while a computer reads the radio, red while it writes, and green while the radio scans. **Scan lamp** (menu 29, and in
+  KITSUNE CPS) switches the last one off
+- The menu numbers after 28 are one higher
+- During a firmware update the factory's loader runs, not KITSUNE: its lamp stays on and can't be made to flash
 
 ## New in v2.3
 
@@ -65,12 +72,12 @@ The first start sets the standard buttons and All channels. Your channels and ot
 
 ## Install it (Mac)
 
-1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.33 or later and choose **KSUN UV60D** at the top left.
+1. Get **[KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D)** 2.34 or later and choose **KSUN UV60D** at the top left.
 2. **Firmware > Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are in it.
 3. Switch the radio off. Hold **PTT** and switch it on: the lamp at the top lights and the screen stays dark. Let PTT go.
-4. **Install KITSUNE v2.3**, and don't touch the cable until it is finished. It takes about half a minute.
+4. **Install KITSUNE v2.4**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.3_UV60D.bin](firmware/KITSUNE_v2.3_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.4_UV60D.bin](firmware/KITSUNE_v2.4_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 The update mode is never overwritten: if something goes wrong, repeat from step 3.
 
 **Going back:** install egzumer's or another firmware's .bin the same way. The radio can't be asked for the firmware that is on it.

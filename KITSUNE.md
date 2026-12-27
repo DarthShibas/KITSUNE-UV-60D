@@ -8,7 +8,7 @@ Low is 37/64 of the factory's low value and medium 53/64 of its mid one. GMRS 8 
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
-switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp), and `L`, the last of 16 bytes (`K` up to v2.2). Without
+switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp, 5 no lamp while scanning), and `L`, the last of 16 bytes (`K` up to v2.2). Without
 it the first start sets the buttons and settings all KITSUNE and MIKA radios share (`settings.c`, `MigrateKeys`).
 Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 3 is low too), 4 busy lock, 5-6 unused,
