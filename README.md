@@ -40,7 +40,8 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 1. Get [KITSUNE CPS](https://github.com/DarthShibas/KITSUNE-RT-4D) for the Mac and choose **KSUN UV60D**.
 2. Open **Firmware** and choose **Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are
    in it.
-3. **Update mode:** switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays dark. Let PTT go.
+3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
+   dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
 4. Choose **Install KITSUNE v2.5**, and don't touch the cable until it is finished. It takes about half a minute.
 
 [KITSUNE_v2.5_UV60D.bin](firmware/KITSUNE_v2.5_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
