@@ -504,17 +504,23 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     // 1F20 5f 5f 5f 69 69 69 87 87 87 ff ff ff ff ff ff ff 400 MHz
     // 1F30 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff 470 MHz
 
-    uint8_t Txp[3];
+    uint8_t Txp[9];     // the factory's low, mid and high, at the lower end, the middle and the upper end of the band
 
-    // The same three on every MIKA and KITSUNE radio: low 1 W, medium about half of high, high what the factory
-    // calibrated, about 5 W. How much of the factory's low, mid and high value that is, in 64ths
-    static const uint8_t part[3] = { 37, 53, 64 };
+    // The same three on every MIKA and KITSUNE radio: low 1 W, medium about half of high, high what the factory calibrated.
+    // Measured on a real radio at 146.52 and 446.00 MHz: 37/64 of the factory's low gave 0.38 and 0.37 W, 53/64 of its mid
+    // 1.76 and 2.03 W, its high 4.85 and 4.2 W. 1 W is about halfway between the first two, 2.5 W 19/64 from mid to high
     const bool half = HalfWatt(pInfo->pTX->Frequency);
     const uint8_t Op = half ? OUTPUT_POWER_LOW : pInfo->OUTPUT_POWER;
 
-    EEPROM_ReadBuffer(0x1ED0 + (Band * 16) + (Op * 3), Txp, 3);
+    EEPROM_ReadBuffer(0x1ED0 + (Band * 16), Txp, 9);
     for (uint8_t p = 0; p < 3; p++)
-        Txp[p] = Txp[p] * (half ? 26u : part[Op]) / 64u;
+    {
+        const int Weak = Txp[p] * 37 / 64, Mid = Txp[p + 3] * 53 / 64, High = Txp[p + 6];
+
+        Txp[p] = half                    ? Weak :        // 0.37 W
+                 Op == OUTPUT_POWER_LOW  ? Weak + (Mid - Weak) / 2 :
+                 Op == OUTPUT_POWER_MID  ? Mid + (High - Mid) * 19 / 64 : High;
+    }
 
     pInfo->TXP_CalculatedSetting = FREQUENCY_CalculateOutputPower(
         Txp[0],

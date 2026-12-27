@@ -4,7 +4,8 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 
 **Transmitting** (`radio.c`, `frequencies.c`): one function decides, `RADIO_TxAllowed`. The default plan is the US amateur bands
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
-Low is 37/64 of the factory's low value and medium 53/64 of its mid one. GMRS 8 to 14 get 26/64 of low, and narrow.
+With w = 37/64 of the factory's low value and m = 53/64 of its mid one, low is halfway from w to m, and medium 19/64 of the way from m to high.
+Measured at 146.52 / 446.00 MHz: w 0.38 / 0.37 W, m 1.76 / 2.03 W, high 4.85 / 4.2 W. GMRS 8 to 14 get w, and narrow.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
@@ -43,7 +44,7 @@ shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`),
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 60,336 of 61,440 bytes.
+**Size**: 60,316 of 61,440 bytes.
 
 ## Tests (emulator)
 

@@ -1,11 +1,11 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.14 for the KSUN UV60D
+# KITSUNE v2.15 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. The transmit power hasn't been measured yet.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. So is high power; the new low and medium still have to be measured.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -29,11 +29,12 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.14
+## New in v2.15
 
-- **PC LINK says the same as on the other radios:** Reading and writing
-- Its FM radio is the model for the other radios now: `#` for the station list, the number at the top right, the name under the frequency
-- Tried in an emulator, not on a real radio yet
+- **Low and Medium are stronger.** Measured on a real radio at 146.520 and 446.000 MHz, v2.14 gave 0.38 and 0.37 W on Low and 1.76 and 2.03 W on
+  Medium. By these numbers Low is about 1 W now, and Medium about 2.5 W. High stays as it was: 4.85 and 4.2 W
+- **GMRS channels 8 to 14** get the level that measured 0.37 W at 446 MHz, a little more than before and still below their half watt
+- The new Low and Medium are calculated, and still have to be measured
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -44,9 +45,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.14**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.15**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.14_UV60D.bin](firmware/KITSUNE_v2.14_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.15_UV60D.bin](firmware/KITSUNE_v2.15_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -85,9 +86,11 @@ reset): hold PTT and side key 1 while switching on.
 
 | | Low | Medium | High |
 |---|---|---|---|
-| 2 m and 70 cm | 1 W | 2.5 W | 5 W |
+| 2 m, at 146.520 MHz | 1 W | 2.5 W | **4.85 W** |
+| 70 cm, at 446.000 MHz | 1 W | 2.6 W | **4.2 W** |
 
-High is what the factory calibrated. Low and medium are calculated from it. None of them has been measured yet. GMRS channels 8 to 14
+Bold: measured on one radio. High is what the factory calibrated. Low and medium are calculated from measurements of v2.14, and other radios may
+differ a little. 1.25 m and GMRS haven't been measured. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 
 ## When it transmits
