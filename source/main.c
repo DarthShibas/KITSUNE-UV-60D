@@ -74,6 +74,7 @@ void Main(void)
 
     SYSTICK_Init();
     BOARD_Init();
+    BATTERY_WaitWhileOff();
 
     boot_counter_10ms = 250;   // 2.5 sec
 
@@ -105,7 +106,10 @@ void Main(void)
     RADIO_SetupRegisters(true);
 
     for (unsigned int i = 0; i < ARRAY_SIZE(gBatteryVoltages); i++)
+    {
         BOARD_ADC_GetBatteryInfo(&gBatteryVoltages[i], &gBatteryCurrent);
+        gBatteryVoltages[i] = BATTERY_WithoutCable(gBatteryVoltages[i]);
+    }
 
     BATTERY_GetReadings(false);
 

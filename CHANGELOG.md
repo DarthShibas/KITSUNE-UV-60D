@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.6
+
+- **A cable no longer changes the battery reading.** A programming cable lifts the measured voltage by about half a volt (8.12 V became
+  8.61 V on a real radio), so the battery showed 100%. KITSUNE takes that sudden rise off again. Charging over USB-C shows as before
+- **Switching off and on with the cable in:** KITSUNE notices that the battery is gone, waits in the dark and starts anew when it is back,
+  with PTT held into the update mode. This was tried only in an emulator. Until it has proved itself, plug the cable in last
+- After the update mode the lamp can still glow dimly while the cable is in: that is the factory's loader. Pull the plug out
+
 ## v2.5
 
 - **A new start picture:** the Shiba Inu of all MIKA and KITSUNE radios instead of the fox. Everything else is the same as in v2.4

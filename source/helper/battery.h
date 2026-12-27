@@ -42,6 +42,8 @@ typedef enum {
 } BATTERY_Type_t;
 
 unsigned int BATTERY_VoltsToPercent(unsigned int voltage_10mV);
+uint16_t BATTERY_WithoutCable(uint16_t Measured);
+void BATTERY_WaitWhileOff(void);
 void BATTERY_GetReadings(bool bDisplayBatteryLevel);
 void BATTERY_TimeSlice500ms(void);
 
