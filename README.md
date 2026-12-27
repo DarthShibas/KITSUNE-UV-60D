@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.6 for the KSUN UV60D
+# KITSUNE v2.7 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -29,13 +29,14 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.6
+## New in v2.7
 
-- **A cable no longer changes the battery reading.** A programming cable lifts the measured voltage by about half a volt (8.12 V became
-  8.61 V on a real radio), so the battery showed 100%. KITSUNE takes that sudden rise off again. Charging over USB-C shows as before
-- **Switching off and on with the cable in:** KITSUNE notices that the battery is gone, waits in the dark and starts anew when it is back,
-  with PTT held into the update mode. This was tried only in an emulator. Until it has proved itself, plug the cable in last
-- After the update mode the lamp can still glow dimly while the cable is in: that is the factory's loader. Pull the plug out
+- **The battery reading with a programming cable, second try.** v2.6 didn't work on the real radio: the cable lifts the reading from 8.12 V
+  to as much as 9.0 V, perhaps slowly, and perhaps it looks like a charger. KITSUNE takes the rise off in all these cases now
+- While it charges over USB-C, the battery can show a little less than before. The right value comes when the charger is unplugged
+- **Switched on with the cable in, second try:** a sudden large change of the voltage counts as the power switch too, and the radio starts anew
+- **About** (menu 34) has a line "Test" for now: what the radio really measures, and its charging sensor
+- All of this was tried only in an emulator. Plug the cable in after switching on
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -46,9 +47,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.6**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.7**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.6_UV60D.bin](firmware/KITSUNE_v2.6_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.7_UV60D.bin](firmware/KITSUNE_v2.7_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 

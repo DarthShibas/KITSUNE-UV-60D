@@ -2,6 +2,15 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.7
+
+- **The battery reading with a programming cable, second try.** v2.6 didn't work on the real radio: the cable lifts the reading from 8.12 V
+  to as much as 9.0 V, perhaps slowly, and perhaps it looks like a charger. KITSUNE takes the rise off in all these cases now
+- While it charges over USB-C, the battery can show a little less than before. The right value comes when the charger is unplugged
+- **Switched on with the cable in, second try:** a sudden large change of the voltage counts as the power switch too, and the radio starts anew
+- **About** (menu 34) has a line "Test" for now: what the radio really measures, and its charging sensor
+- All of this was tried only in an emulator. Plug the cable in after switching on
+
 ## v2.6
 
 - **A cable no longer changes the battery reading.** A programming cable lifts the measured voltage by about half a volt (8.12 V became

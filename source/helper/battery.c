@@ -110,63 +110,82 @@ unsigned int BATTERY_VoltsToPercent(const unsigned int voltage_10mV)
     return 0;
 }
 
-// A programming cable lifts what the radio measures by about half a volt (measured: 8.12 V without it, 8.61 V with it).
-// A battery never rises that fast unless it is being charged, so a sudden rise is taken off until it goes away again
+uint16_t gBatteryMeasured;
+
+// A programming cable lifts what the radio measures (8.12 V without it, 8.61 and 9.0 V with it, on a real
+// radio). It may look like a charger, and the rise may take some seconds. A battery itself never changes that fast, so a rise of
+// more than 0.15 V is taken off until it goes away again. Called once a second while not transmitting
 uint16_t BATTERY_WithoutCable(const uint16_t Measured)
 {
-    static int Usual, Cable;
-    const int  Step = gBatteryCalibration[3] / 25;      // 0.3 V
+    static int     Usual, Cable;
+    static uint8_t Settle;
+    static bool    bCharging;
+    const int      Step = gBatteryCalibration[3] / 50;      // 0.15 V
+    const bool     bNow = gBatteryCurrent > 500;
+    const int      Most = gBatteryCalibration[3] * 85u / 76u;   // 8.5 V: more than a full battery can have
+    const bool     bEnd = bCharging && !bNow && Measured <= Most;
 
-    if (gBatteryCurrent > 500)
-    {   // charging over USB-C
-        Cable = 0;
-        Usual = Measured;
-        return Measured;
-    }
+    bCharging        = bNow;
+    gBatteryMeasured = Measured;
 
     if (Usual == 0)
-    {   // just switched on: more than a full battery can have, 8.5 V, is the cable
-        Cable = (Measured > gBatteryCalibration[3] * 85u / 76u) ? gBatteryCalibration[3] / 16 : 0;
+    {   // just switched on
+        Cable = (Measured > Most) ? gBatteryCalibration[3] * 11u / 95u : 0;
         Usual = Measured - Cable;
     }
 
     int Battery = Measured - Cable;
-    if (Battery > Usual + Step)
-    {   // plugged in
+    if (Cable && (bEnd || Battery < Usual - Cable * 2 / 3))
+    {   // pulled out
+        Cable   = 0;
+        Settle  = 10;
+        Battery = Measured;
+        Usual   = Measured;
+    }
+    else if (Battery > Usual + Step || (Cable && (Settle || !bNow) && Battery > Usual))
+    {   // plugged in, and still rising
+        if (Battery > Usual + Step)
+            Settle = 10;
         Cable  += Battery - Usual;
         Battery = Usual;
     }
-    else if (Cable && Battery < Usual - Step)
-    {   // pulled out
-        Cable   = 0;
-        Battery = Measured;
-    }
-    Usual += (Battery - Usual) / 4;
+
+    if (Settle)
+        Settle--;
+    if (!Cable && Settle && Battery < Usual)
+        Usual = Battery;
+    else
+        Usual += (Battery > Usual) - (Battery < Usual);
     return Battery;
 }
 
 // Switched off with a programming cable in, the cable can keep the processor half awake. Switched on again, it wouldn't
-// start anew. So wait in the dark until the battery is back, and then start properly, with PTT held into the update mode
+// start anew. So wait in the dark until the battery is back, and then start properly, with PTT held into the update mode.
+// What is measured in that state isn't known: a change of two volts at once is the switch too, whatever the numbers are
 void BATTERY_WaitWhileOff(void)
 {
-    enum { OFF = 1250, ON = 1400 };     // about 4.5 and 5 V. No battery that runs the radio is that low
-    uint16_t Voltage, Current;
+    // no battery that runs the radio is below 5.7 V. The calibration isn't there yet at the start
+    const unsigned int Full = gBatteryCalibration[3] ? gBatteryCalibration[3] : 2000;
+    const unsigned int Off  = Full * 3 / 4;
+    uint16_t Voltage = 0, Current;
 
-    BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
-    if (Voltage >= OFF)
-        return;
-    SYSTEM_DelayMs(20);
-    BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
-    if (Voltage >= OFF)
-        return;
+    for (unsigned int i = 0; i < 3; i++)
+    {
+        BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
+        const int Change = Voltage - gBatteryMeasured;
+        if (Voltage >= Off && (gBatteryMeasured == 0 || (Change < (int)Full / 4 && Change > -(int)Full / 4)))
+            return;
+        SYSTEM_DelayMs(20);
+    }
 
     BACKLIGHT_SetBrightness(0);
     GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_FLASHLIGHT);
     GPIO_ClearBit(&GPIOC->DATA, GPIOC_PIN_AUDIO_PATH);
-    do {
+    while (Voltage < Off + Full / 40)
+    {
         SYSTEM_DelayMs(20);
         BOARD_ADC_GetBatteryInfo(&Voltage, &Current);
-    } while (Voltage < ON);
+    }
     SYSTEM_DelayMs(50);
     NVIC_SystemReset();
 }

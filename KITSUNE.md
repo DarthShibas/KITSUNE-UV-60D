@@ -39,10 +39,10 @@ counts as all channels.
 
 **Off or left out**: Aircopy, alarm, 1750 Hz tone, DTMF calling, codes and decoder, PTT ID, compander, priority channels, the game, the scrambler (not allowed on amateur bands).
 
-**Battery** (`helper/battery.c`): a sudden rise of more than 0.3 V without charging is a programming cable and is taken off. Below about
-4.5 V the radio is switched off and only the cable feeds it: it waits, and restarts when the battery is back.
+**Battery** (`helper/battery.c`): a quick rise of more than 0.15 V is a programming cable and is taken off. Below about
+5.7 V the radio is switched off and only the cable feeds it: it waits, and restarts when the battery is back.
 
-**Size**: 59,628 of 61,440 bytes.
+**Size**: 60,012 of 61,440 bytes.
 
 ## Tests (emulator)
 

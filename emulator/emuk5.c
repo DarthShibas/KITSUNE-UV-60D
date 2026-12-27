@@ -64,7 +64,7 @@ static void spi(u8 v){lcdn++;bool a0=RG(GB)>>9&1;if(perlog&&!a0)printf("LCD %02x
 static void shot(const char*f){FILE*o=fopen(f,"wb");int S=4;fprintf(o,"P6\n%d %d\n255\n",128*S,64*S);bool lit=RG(0x400B4020)>10;for(int y=0;y<64*S;y++)for(int x=0;x<128*S;x++){bool p=lcd[y/S/8][x/S+4]>>(y/S%8)&1;if(linv)p=!p;if(!lon)p=0;u8 c=p?20:lit?205:120;fputc(p?20:c-30,o);fputc(c,o);fputc(p?20:c-60,o);}fclose(o);}
 /* uart */
 static u8 rxq[1<<16]; static int rxh,rxt; static u64 nextrx; static u32 dst; static int ptyfd=-1; static u64 ptyact;
-static int adcv4=2080;
+static int adcv4=2080,adcv9=100;
 static u32 stkc,stkl; static u64 stk0;
 static u32 gin(u32 p){u32 d=RG(p),dir=RG(p+4),in=0xffff;if(p==GA){u32 low=0;for(int i=0;i<4;i++)if(!(d>>(10+i)&1))low|=mat[i+1];low|=mat[0];in&=~(low<<3);if(!isda)in&=~(1u<<11);u32 v=(d&dir)|(in&~dir);return v&0xffff;}
   if(p==GC){if(ptt)in&=~(1u<<5);if(!bsda)in&=~4u;return ((d&dir)|(in&~dir))&0xffff;}return ((d&dir)|(in&~dir))&0xffff;}
@@ -74,7 +74,7 @@ static u32 pr(u32 a){
     case 0x400B8018:return 8;case 0x400B8014:return 0;case 0x4000300C:return crcv;
     case 0x4006B814:return 0;case 0x4006B80C:return 0;case 0x40001110:return dst;case 0x400BA004:return v&~1u;
     case 0x400BA0B4:break;}
-    if(a>=0x400BA010&&a<0x400BA090){int c=(a-0x400BA010)/8;return a&4?(c==4?adcv4:c==9?100:0):1;}
+    if(a>=0x400BA010&&a<0x400BA090){int c=(a-0x400BA010)/8;return a&4?(c==4?adcv4:c==9?adcv9:0):1;}
     if(a==0x4006F014)return 0;return v;}
   if(a==0xE000E010)return stkc;if(a==0xE000E014)return stkl;if(a==0xE000E018)return stkc&1?stkl-(cyc-stk0)%(stkl+1):0;if(a>=0xE0000000)return 0;fault("read",a);return 0;}
 void reset(void);
@@ -121,7 +121,7 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");memset(fl,0xff,sizeof fl);if(!fr
     else if(!strcmp(a[0],"station")){if(n<2)nfst=0;else fst[nfst++&7]=atoi(a[1]);}else if(!strcmp(a[0],"settle"))settau=atof(a[1]);
     else if(!strcmp(a[0],"tone"))cttone=atoi(a[1]);else if(!strcmp(a[0],"spikes"))spikes=atoi(a[1]);
     else if(!strcmp(a[0],"copy")){cpf=strtoul(a[1],0,0);cpt=n>2?strtoul(a[2],0,0):0x8000;cpd=n>3?strtoul(a[3],0,0):0x8000;cpd2=n>4?strtoul(a[4],0,0):0;}
-    else if(!strcmp(a[0],"adc"))adcv4=atoi(a[1]);else if(!strcmp(a[0],"ee"))eelog=atoi(a[1]);else if(!strcmp(a[0],"per"))perlog=atoi(a[1]);else if(!strcmp(a[0],"bk"))bklog=atoi(a[1]);
+    else if(!strcmp(a[0],"adc"))adcv4=atoi(a[1]);else if(!strcmp(a[0],"charge"))adcv9=atoi(a[1]);else if(!strcmp(a[0],"ee"))eelog=atoi(a[1]);else if(!strcmp(a[0],"per"))perlog=atoi(a[1]);else if(!strcmp(a[0],"bk"))bklog=atoi(a[1]);
     else if(!strcmp(a[0],"bkreg"))printf("bk %s=%04x\n",a[1],bk[strtoul(a[1],0,16)&127]);else if(!strcmp(a[0],"fmreg"))printf("fm %s=%04x\n",a[1],bk80[strtoul(a[1],0,16)&63]);
     else if(!strcmp(a[0],"irq")){irqf|=strtoul(a[1],0,16);}
     else if(!strcmp(a[0],"pty")){ptyfd=posix_openpt(O_RDWR|O_NOCTTY|O_NONBLOCK);grantpt(ptyfd);unlockpt(ptyfd);int q=open(ptsname(ptyfd),O_RDWR|O_NOCTTY);struct termios t;tcgetattr(q,&t);cfmakeraw(&t);tcsetattr(q,TCSANOW,&t);FILE*z=fopen("pty.name","w");fputs(ptsname(ptyfd),z);fclose(z);ptyrun(n>1?atoi(a[1]):8);close(ptyfd);ptyfd=-1;}
