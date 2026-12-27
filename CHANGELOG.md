@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.11
+
+- **Update mode from the menu, to be tried:** About (menu 34), MENU, then hold PTT. The screen says UPDATE MODE, and the radio starts anew into
+  the factory's loader, with the cable left in. Whether the loader takes it, and whether the text stays on the screen, isn't known yet: this was
+  tried only in an emulator. If not, the radio simply starts as usual
+- **Confirmed on a real radio:** PC LINK while a computer reads, and a battery reading that stays steady with the programming cable in
+- The line "Test" in About is gone
+
 ## v2.10
 
 - **PC LINK:** while a computer reads or writes, the screen says so, as on the RT-752, with "Reading" or "Writing" below. The light comes on, and the

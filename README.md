@@ -1,11 +1,11 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.10 for the KSUN UV60D
+# KITSUNE v2.11 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, only the FM radio and installing have been confirmed so far.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -29,13 +29,13 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.10
+## New in v2.11
 
-- **PC LINK:** while a computer reads or writes, the screen says so, as on the RT-752, with "Reading" or "Writing" below. The light comes on, and the
-  keys and PTT do nothing until it is finished. After that the radio starts anew with KITSUNE CPS, or shows the screen from before
-  six seconds after the last word from another program
-- The battery reading with the cable in is that of v2.9
-- Tried in an emulator with KITSUNE CPS reading and writing, not on a real radio yet
+- **Update mode from the menu, to be tried:** About (menu 34), MENU, then hold PTT. The screen says UPDATE MODE, and the radio starts anew into
+  the factory's loader, with the cable left in. Whether the loader takes it, and whether the text stays on the screen, isn't known yet: this was
+  tried only in an emulator. If not, the radio simply starts as usual
+- **Confirmed on a real radio:** PC LINK while a computer reads, and a battery reading that stays steady with the programming cable in
+- The line "Test" in About is gone
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -46,9 +46,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.10**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.11**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.10_UV60D.bin](firmware/KITSUNE_v2.10_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.11_UV60D.bin](firmware/KITSUNE_v2.11_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 

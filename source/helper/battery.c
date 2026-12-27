@@ -110,7 +110,7 @@ unsigned int BATTERY_VoltsToPercent(const unsigned int voltage_10mV)
     return 0;
 }
 
-uint16_t gBatteryMeasured;
+static uint16_t gBatteryMeasured;
 
 // A programming cable lifts what the radio measures from 8.1 V to about 9 V, and the charging sensor from 0 to about 850,
 // both unsteady (measured on a real radio). So while the sensor says "charging", the lift is measured once and stays as it

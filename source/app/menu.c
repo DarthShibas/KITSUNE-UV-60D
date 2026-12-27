@@ -32,6 +32,7 @@
 #include "driver/gpio.h"
 #include "driver/keyboard.h"
 #include "driver/st7565.h"
+#include "driver/system.h"
 #include "frequencies.h"
 #include "helper/battery.h"
 #include "misc.h"
@@ -39,6 +40,7 @@
 #include "ui/inputbox.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
+#include "ui/welcome.h"
 
 #ifndef ARRAY_SIZE
     #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
@@ -618,6 +620,30 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
     gPttWasReleased = true;
 }
 
+// Into the update mode without switching off: the loader looks at PTT when the radio starts anew. It has no screen of its
+// own, so what is shown here last may stay. If the loader doesn't take it, the radio simply starts. Nothing transmits here
+static void UpdateMode(void)
+{
+    UI_DisplayNotice("UPDATE MODE", "Hold PTT to start", "EXIT leaves");
+    BACKLIGHT_TurnOn();
+    for (unsigned int i = 0; i < 6000; i++)
+    {
+        SYSTEM_DelayMs(10);
+        if (!GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT))
+        {
+            UI_DisplayNotice("UPDATE MODE", "See the computer", "");
+            SYSTEM_DelayMs(200);
+            NVIC_SystemReset();
+        }
+        if (KEYBOARD_Poll() == KEY_EXIT)
+            break;
+    }
+    while (KEYBOARD_Poll() != KEY_INVALID)
+        SYSTEM_DelayMs(20);
+    gUpdateStatus  = true;
+    gUpdateDisplay = true;
+}
+
 static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 {
     if (bKeyHeld || !bKeyPressed)
@@ -628,8 +654,10 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
     if (!gIsInSubMenu)
     {
-        if (UI_MENU_GetCurrentMenuId() == MENU_VOL)
+        if (UI_MENU_GetCurrentMenuId() == MENU_VOL) {
+            UpdateMode();
             return;
+        }
         if (UI_MENU_GetCurrentMenuId() == MENU_MORE) {
             UI_MENU_Count(true);
             gMenuCursor++;
