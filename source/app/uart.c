@@ -33,6 +33,8 @@
 #include "functions.h"
 #include "misc.h"
 #include "settings.h"
+#include "ui/ui.h"
+#include "ui/welcome.h"
 #include "version.h"
 
 #define UNUSED(x) (void)(x)
@@ -189,9 +191,28 @@ static void Flash(BK4819_GPIO_PIN_t Lamp)
     BK4819_ToggleGpioOut(Lamp, bLamp);
 }
 
+static void Link(const char *pWhat)
+{
+    static const char *pShown;
+
+    if (gPcLink && pShown == pWhat)
+        return;
+    if (!gPcLink)
+        BACKLIGHT_TurnOn();
+    pShown = pWhat;
+    UI_DisplayLink(pWhat);
+}
+static const char Hello[] = "Connected", Reads[] = "Reading", Writes[] = "Writing";
+
 // The computer has gone without a word
 void UART_LampOff(void)
 {
+    if (gPcLink)
+    {
+        gPcLink        = false;
+        gUpdateStatus  = true;
+        gUpdateDisplay = true;
+    }
     if (!bLamp)
         return;
     bLamp = false;
@@ -211,8 +232,8 @@ static void CMD_0514(const uint8_t *pBuffer)
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
     
-    // turn the LCD backlight off
-    BACKLIGHT_TurnOff();
+    if (!gPcLink)
+        Link(Hello);
 
     SendVersion();
 }
@@ -240,6 +261,7 @@ static void CMD_051B(const uint8_t *pBuffer)
     if (bHasCustomAesKey)
         bLocked = gIsLocked;
 
+    Link(Reads);
     Flash(BK4819_GPIO6_PIN2_GREEN);
     if (!bLocked)
         EEPROM_ReadBuffer(pCmd->Offset, Reply.Data.Data, pCmd->Size);
@@ -270,6 +292,7 @@ static void CMD_051D(const uint8_t *pBuffer)
 
     bIsLocked = bHasCustomAesKey ? gIsLocked : bHasCustomAesKey;
 
+    Link(Writes);
     Flash(BK4819_GPIO5_PIN1_RED);
     if (!bIsLocked)
     {

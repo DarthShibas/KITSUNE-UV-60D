@@ -41,6 +41,8 @@ static void DrawLine(uint8_t column, uint8_t line, const uint8_t * lineBuffer, u
 
 void ST7565_DrawLine(const unsigned int Column, const unsigned int Line, const uint8_t *pBitmap, const unsigned int Size)
 {
+    if (gPcLink)
+        return;
     SPI_ToggleMasterMode(&SPI0->CR, false);
     DrawLine(Column, Line, pBitmap, Size);
     SPI_ToggleMasterMode(&SPI0->CR, true);
@@ -55,6 +57,8 @@ void ST7565_DrawLine(const unsigned int Column, const unsigned int Line, const u
 
     static void ST7565_BlitScreen(uint8_t line)
     {
+        if (gPcLink)
+            return;
         SPI_ToggleMasterMode(&SPI0->CR, false);
         ST7565_WriteByte(0x40);
 

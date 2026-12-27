@@ -1,13 +1,13 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.9 for the KSUN UV60D
+# KITSUNE v2.10 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
 > **Tested in an emulator. On a real radio, only the FM radio and installing have been confirmed so far.** Use at your own risk and make the backup first.
 
-![Receiving, channel list, spectrum, FM radio, menu and main screen](images/screens.png)
+![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
 ## Highlights
 
@@ -18,7 +18,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - **Three zones** that keep Up and Down, the channel list and the scan inside a group of channels
 - **A frequency stays as it was typed**, and what the menu changes on a channel is kept
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
-- **Hold PTT and switch on** to update. The lamp shows reading, writing and scanning
+- **Hold PTT and switch on** to update. The lamp shows reading, writing and scanning, and the screen says PC LINK
 - Your channels, names, scan lists and calibration stay as they are, also in CHIRP's order
 
 ### Everything else
@@ -29,15 +29,13 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.9
+## New in v2.10
 
-- **The battery reading with a programming cable, done differently.** In v2.7 it could run down to "low battery" while the cable was in,
-  although the battery was fine. The lift of the cable is measured once now, and nothing adds up over time
-- **Switched on with the cable in:** a first reading that is too low doesn't stay any more. Whether the radio starts at all with the cable in
-  differs: on the real radio it did sometimes. Switching on first and plugging the cable in second always works
-- While it charges over USB-C, the battery can show a little less than before. The right value comes when the charger is unplugged
-- **About** (menu 34) keeps the line "Test" for now: what the radio really measures, and its charging sensor
-- This way of reading was tried only in an emulator, with the numbers of a real radio
+- **PC LINK:** while a computer reads or writes, the screen says so, as on the RT-752, with "Reading" or "Writing" below. The light comes on, and the
+  keys and PTT do nothing until it is finished. After that the radio starts anew with KITSUNE CPS, or shows the screen from before
+  six seconds after the last word from another program
+- The battery reading with the cable in is that of v2.9
+- Tried in an emulator with KITSUNE CPS reading and writing, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -48,9 +46,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.9**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.10**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.9_UV60D.bin](firmware/KITSUNE_v2.9_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.10_UV60D.bin](firmware/KITSUNE_v2.10_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 

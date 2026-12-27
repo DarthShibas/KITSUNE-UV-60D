@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.10
+
+- **PC LINK:** while a computer reads or writes, the screen says so, as on the RT-752, with "Reading" or "Writing" below. The light comes on, and the
+  keys and PTT do nothing until it is finished. After that the radio starts anew with KITSUNE CPS, or shows the screen from before
+  six seconds after the last word from another program
+- The battery reading with the cable in is that of v2.9
+- Tried in an emulator with KITSUNE CPS reading and writing, not on a real radio yet
+
 ## v2.9
 
 - **The battery reading with a programming cable, done differently.** In v2.7 it could run down to "low battery" while the cable was in,

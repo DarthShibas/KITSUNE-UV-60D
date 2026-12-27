@@ -1028,7 +1028,7 @@ static void CheckKeys(void)
 // --------------------- OTHER KEYS ----------------------------
 
     // scan the hardware keys
-    KEY_Code_t Key = KEYBOARD_Poll();
+    KEY_Code_t Key = gPcLink ? KEY_INVALID : KEYBOARD_Poll();   // not while a computer reads or writes
 
     if (Key != KEY_INVALID) // any key pressed
         boot_counter_10ms = 0;   // cancel boot screen/beeps if any key pressed

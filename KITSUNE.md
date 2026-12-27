@@ -35,18 +35,20 @@ counts as all channels.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 
-**Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs.
+**Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs. While a computer reads or writes, `UI_DisplayLink` (`ui/welcome.c`)
+shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`), and no keys are read.
 
 **Off or left out**: Aircopy, alarm, 1750 Hz tone, DTMF calling, codes and decoder, PTT ID, compander, priority channels, the game, the scrambler (not allowed on amateur bands).
 
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 59,924 of 61,440 bytes.
+**Size**: 60,252 of 61,440 bytes.
 
 ## Tests (emulator)
 
 Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); what the menu changes (`emulator/menu.py`); when it transmits (`emulator/test.py`); the battery reading
 with a cable in (`emulator/battery.py`); spectrum,
-FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS; more than an hour of random keys, also with an empty and with a random
+FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS
+and the screen meanwhile (`emulator/link.py`); more than an hour of random keys, also with an empty and with a random
 memory, without a fault and with the calibration unchanged.

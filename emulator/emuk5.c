@@ -125,6 +125,7 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");memset(fl,0xff,sizeof fl);if(!fr
     else if(!strcmp(a[0],"bkreg"))printf("bk %s=%04x\n",a[1],bk[strtoul(a[1],0,16)&127]);else if(!strcmp(a[0],"fmreg"))printf("fm %s=%04x\n",a[1],bk80[strtoul(a[1],0,16)&63]);
     else if(!strcmp(a[0],"irq")){irqf|=strtoul(a[1],0,16);}
     else if(!strcmp(a[0],"pty")){ptyfd=posix_openpt(O_RDWR|O_NOCTTY|O_NONBLOCK);grantpt(ptyfd);unlockpt(ptyfd);int q=open(ptsname(ptyfd),O_RDWR|O_NOCTTY);struct termios t;tcgetattr(q,&t);cfmakeraw(&t);tcsetattr(q,TCSANOW,&t);FILE*z=fopen("pty.name","w");fputs(ptsname(ptyfd),z);fclose(z);ptyrun(n>1?atoi(a[1]):8);close(ptyfd);ptyfd=-1;}
+    else if(!strcmp(a[0],"send")){char*q=ln+5;unsigned v;int u;while(sscanf(q,"%2x%n",&v,&u)==1){rxq[rxt]=v;rxt=(rxt+1)&0xffff;q+=u;}}
     else if(!strcmp(a[0],"save")){FILE*t=fopen(a[1],"wb");fwrite(ee,1,sizeof ee,t);fclose(t);}
     else if(!strcmp(a[0],"eepeek")){u32 p=strtoul(a[1],0,16);printf("ee %04x:",p);for(int i=0;i<atoi(a[2]);i++)printf(" %02x",ee[p+i]);puts("");}
     else if(!strcmp(a[0],"peek")){u32 p=strtoul(a[1],0,16);printf("%08x:",p);for(int i=0;i<atoi(a[2]);i++)printf(" %02x",rd(p+i,1));puts("");}

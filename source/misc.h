@@ -202,6 +202,7 @@ extern volatile uint16_t     gDualWatchCountdown_10ms;
 extern bool                  gDualWatchActive;
 
 extern volatile uint8_t      gSerialConfigCountDown_500ms;
+extern bool                  gPcLink;
 
 extern volatile bool         gNextTimeslice_500ms;
 

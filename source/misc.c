@@ -128,6 +128,7 @@ volatile uint16_t gDualWatchCountdown_10ms;
 bool              gDualWatchActive           = false;
 
 volatile uint8_t  gSerialConfigCountDown_500ms;
+bool              gPcLink;            // the screen says PC LINK
 
 volatile bool     gNextTimeslice_500ms;
 
