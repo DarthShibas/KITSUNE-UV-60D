@@ -2,6 +2,10 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.5
+
+- **A new start picture:** the Shiba Inu of all MIKA and KITSUNE radios instead of the fox. Everything else is the same as in v2.4
+
 ## v2.4
 
 - **The lamp flashes** green while a computer reads the radio, red while it writes, and green while the radio scans. **Scan lamp** (menu 29, and in

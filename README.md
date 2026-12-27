@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.4 for the KSUN UV60D
+# KITSUNE v2.5 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -29,10 +29,9 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.4
+## New in v2.5
 
-- **The lamp flashes** green while a computer reads, red while it writes, and green while the radio scans. **Scan lamp** (menu 29)
-  switches the last one off
+- **A new start picture:** the Shiba Inu of all MIKA and KITSUNE radios instead of the fox. Everything else is the same as in v2.4
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -42,9 +41,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
 2. Open **Firmware** and choose **Back up 8 KB**, with the radio switched on normally. Your channels, settings and the calibration are
    in it.
 3. **Update mode:** switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays dark. Let PTT go.
-4. Choose **Install KITSUNE v2.4**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.5**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.4_UV60D.bin](firmware/KITSUNE_v2.4_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.5_UV60D.bin](firmware/KITSUNE_v2.5_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
