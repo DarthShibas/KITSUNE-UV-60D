@@ -2,6 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.16
+
+- **A typed frequency shows as you type it:** 146.5-- and so on. Up to v2.15 the first three digits were behind the point, and the rest didn't show
+- **GMRS, Low and Medium are stronger.** Measured on a real radio with v2.15 on channel 1 (462.5625 MHz): 0.37, 1.68 and 3.6 W. By these numbers
+  Low is about 1 W now, and Medium about 2.5 W. High stays, and so do channels 8 to 14 and the levels up to 446 MHz
+- **Confirmed on a real radio:** a repeater with its shift and tone, and the switch for the start tone
+- **1.25 m has almost no power:** 0.04 W at 223.500 MHz on all three. The radio is made for 2 m and 70 cm
+
 ## v2.15
 
 - **Low and Medium are stronger.** Measured on a real radio at 146.520 and 446.000 MHz, v2.14 gave 0.38 and 0.37 W on Low and 1.76 and 2.03 W on

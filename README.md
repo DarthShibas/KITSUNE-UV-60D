@@ -1,11 +1,11 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.15 for the KSUN UV60D
+# KITSUNE v2.16 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, repeaters, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -29,12 +29,13 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.15
+## New in v2.16
 
-- **Low and Medium are stronger.** Measured on a real radio at 146.520 and 446.000 MHz, v2.14 gave 0.38 and 0.37 W on Low and 1.76 and 2.03 W on
-  Medium. By these numbers Low is about 1 W now, and Medium about 2.5 W. High stays as it was: 4.85 and 4.2 W
-- **GMRS channels 8 to 14** are a little stronger than before, and still below their half watt
-- Measured with v2.15 on the same radio, at 146.520 and 446.000 MHz: Low 0.84 and 1.01 W, Medium 2.68 and 3.00 W. GMRS channel 8: 0.26 W
+- **A typed frequency shows as you type it:** 146.5-- and so on. Up to v2.15 the first three digits were behind the point, and the rest didn't show
+- **GMRS, Low and Medium are stronger.** Measured on a real radio with v2.15 on channel 1 (462.5625 MHz): 0.37, 1.68 and 3.6 W. By these numbers
+  Low is about 1 W now, and Medium about 2.5 W. High stays, and so do channels 8 to 14 and the levels up to 446 MHz
+- **Confirmed on a real radio:** a repeater with its shift and tone, and the switch for the start tone
+- **1.25 m has almost no power:** 0.04 W at 223.500 MHz on all three. The radio is made for 2 m and 70 cm
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -45,9 +46,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.15**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.16**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.15_UV60D.bin](firmware/KITSUNE_v2.15_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.16_UV60D.bin](firmware/KITSUNE_v2.16_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -88,10 +89,12 @@ reset): hold PTT and side key 1 while switching on.
 |---|---|---|---|
 | 2 m, at 146.520 MHz | **0.84 W** | **2.68 W** | **4.85 W** |
 | 70 cm, at 446.000 MHz | **1.01 W** | **3.00 W** | **4.2 W** |
+| GMRS, on channel 1 | 1 W | 2.5 W | **3.6 W** |
+| 1.25 m, at 223.500 MHz | **0.04 W** | **0.05 W** | **0.04 W** |
 | GMRS 8 to 14, on channel 8 | **0.26 W** | **0.26 W** | **0.26 W** |
 
-All measured on one radio with a watt meter; other radios may differ a little. High is what the factory calibrated. 1.25 m and the other
-GMRS channels haven't been measured. GMRS channels 8 to 14
+Bold: measured on one radio with a watt meter; other radios may differ a little. The other two are calculated. High is what the factory
+calibrated. 1.25 m is hardly more than nothing whatever is set, because the radio is made for 2 m and 70 cm. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 
 ## When it transmits

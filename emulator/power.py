@@ -12,5 +12,6 @@ def t(name,f,flags,want,narrow=None,cmds=[]):
 for n,f in(('2 m',14652000),('70 cm',44600000)):
     for m,c,w in(('low',0,55),('medium',4,99),('high',8,140),('was user',0x0c,55),('was low 1',0x60,55),('was low 4',0x20,55)): t(n+' '+m,f,c,w)
 t('GMRS 8 on high',46756250,8,28,True); t('GMRS 14 on low',46771250,0,28,True); t('GMRS 16R on high',46757500,8,140,False); t('GMRS 1 on high',46256250,8,140,False)
+t('GMRS 1 on low',46256250,0,81,False); t('GMRS 1 on medium',46256250,4,117,False); t('GMRS 20R on low',46767500,0,82,False); t('449 MHz on low',44900000,0,59); t('430 MHz on low',43000000,0,55)
 t('hold 6: high to low',14652000,8,55,None,['key 6 900','run 800']); t('twice: medium',14652000,8,99,None,['key 6 900','run 800','key 6 900','run 800'])
 print('ALL OK' if not bad else 'PROBLEMS')

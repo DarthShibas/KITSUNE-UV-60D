@@ -597,7 +597,11 @@ void UI_DisplayMain(void)
         {   // user entering a frequency
             const char * ascii = INPUTBOX_GetAscii();
             bool isGigaF = frequency>=_1GHz_in_KHz;
-            sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
+            const unsigned int whole = 3 + isGigaF;     // 146.5--: what isn't typed yet are dashes
+            memcpy(String, ascii, whole);
+            String[whole] = '.';
+            memcpy(String + whole + 1, ascii + whole, 3);
+            String[whole + 4] = 0;
             if(!isGigaF) {
                 // show the remaining 2 small frequency digits
                 UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
