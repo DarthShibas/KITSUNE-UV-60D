@@ -24,7 +24,7 @@ def sh(n): return 'shot %s/link_%s.ppm'%(D,n)
 px=lambda n:hashlib.md5(open('%s/link_%s.ppm'%(D,n),'rb').read()).hexdigest()
 o=go('all',['run 6000',sh('main'),hello,'run 300',sh('hello')]+[x for a in range(0,1024,128) for x in (read(a),'run 80')]+[sh('read'),'run 1500',sh('read2'),
     'key 5','key menu','run 500',sh('keys'),read(0),'run 100','sig 14652000 200','run 1200',sh('signal'),'sig',wr(0x0f50,b'NEW NAME'),'run 200',sh('write'),'eepeek f50 8','run 9000',sh('after'),'run 500'])
-ok('hello, reading and writing have their own screen',len({px(n) for n in('main','hello','read','write')})==4)
+ok('one screen for hello, reading and writing',px('hello')==px('read')==px('write')!=px('main'))
 ok('nothing else draws meanwhile',px('read')==px('read2')); ok('keys do nothing',px('keys')==px('read')); ok('a signal doesn\'t draw over it',px('signal')==px('read'))
 ok('the writing arrives','4e 45 57 20 4e 41 4d 45' in o)
 ok('back by itself',px('after') not in (px('write'),px('read')))

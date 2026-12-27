@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.14
+
+- **PC LINK says the same as on the other radios:** Reading and writing
+- Its FM radio is the model for the other radios now: `#` for the station list, the number at the top right, the name under the frequency
+- Tried in an emulator, not on a real radio yet
+
 ## v2.13
 
 - **Update mode from the menu is out again.** On a real radio the factory's loader doesn't take it: it only starts when the radio is switched on

@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.13 for the KSUN UV60D
+# KITSUNE v2.14 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -29,11 +29,11 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.13
+## New in v2.14
 
-- **Update mode from the menu is out again.** On a real radio the factory's loader doesn't take it: it only starts when the radio is switched on
-  with PTT held. That way stays, and the screen stays dark during an update
-- About (menu 34) shows the version, the radio and the battery again, and MENU does nothing there
+- **PC LINK says the same as on the other radios:** Reading and writing
+- Its FM radio is the model for the other radios now: `#` for the station list, the number at the top right, the name under the frequency
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -44,9 +44,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.13**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.14**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.13_UV60D.bin](firmware/KITSUNE_v2.13_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.14_UV60D.bin](firmware/KITSUNE_v2.14_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 

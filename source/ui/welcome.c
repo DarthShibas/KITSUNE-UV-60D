@@ -81,14 +81,15 @@ void UI_DisplayWelcome(void)
     ST7565_BlitFullScreen();
 }
 
-// While a computer reads or writes: the same screen as on the RT-752. Nothing else draws until it has gone
-void UI_DisplayLink(const char *pWhat)
+// While a computer reads or writes: the same screen as on the other radios. Nothing else draws until it has gone
+void UI_DisplayLink(void)
 {
     gPcLink = false;
     memset(gStatusLine, 0, sizeof(gStatusLine));
     UI_DisplayClear();
     UI_PrintString("PC LINK", 0, 127, 1, 10);
-    UI_PrintStringSmallNormal(pWhat, 0, 127, 4);
+    UI_PrintStringSmallNormal("Reading and", 0, 127, 4);
+    UI_PrintStringSmallNormal("writing", 0, 127, 5);
     ST7565_BlitStatusLine();
     ST7565_BlitFullScreen();
     gPcLink = true;

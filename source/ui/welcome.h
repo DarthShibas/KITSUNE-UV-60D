@@ -20,7 +20,7 @@
 void UI_DisplayReleaseKeys(void);
 void UI_DisplayWelcome(void);
 
-void UI_DisplayLink(const char *pWhat);
+void UI_DisplayLink(void);
 
 #endif
 
