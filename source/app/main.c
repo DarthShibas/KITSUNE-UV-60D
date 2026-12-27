@@ -440,6 +440,8 @@ static void MAIN_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
     }
     else if (gMonitor)
         ACTION_Monitor();
+    else if (IS_NOAA_CHANNEL(gEeprom.ScreenChannel[gEeprom.TX_VFO]))
+        ACTION_Weather();
     else {
         idle = true;
         return;

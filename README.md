@@ -1,11 +1,11 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.18 for the KSUN UV60D
+# KITSUNE v2.19 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, repeaters, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
+> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, repeaters, the weather channels, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -14,7 +14,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - **A menu in plain words:** 34 items instead of 83, in the order of the other radios. What is rarely needed is behind **More settings**
 - **Spectrum** of one whole band at a time. Up and Down go from signal to signal, not to noise, and play what is there
 - **FM broadcast** with 40 stations with names, signal bars and a dial
-- **Weather radio:** NOAA WX1 to WX7 with Up, Down or 1 to 7. And a channel list with names
+- **Weather radio:** NOAA WX1 to WX7 with Up, Down or 1 to 7, and EXIT back. And a channel list with names
 - **Three zones** that keep Up and Down, the channel list and the scan inside a group of channels
 - **A frequency stays as it was typed**, and what the menu changes on a channel is kept
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
@@ -29,14 +29,11 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.18
+## New in v2.19
 
-- **Weather channels have their names:** NOAA WX1 to WX7 with the frequency below, as on the other radios. The three beyond these are gone
-- **Up and Down change the weather channel, always.** With "Weather alert" on, the radio went straight back to the station it had found. Now it
-  searches when the weather button is pressed, and what you choose with Up, Down or 1 to 7 stays
-- The reception timer no longer prints over the small WX sign at the top left
-- "Weather alert" on this radio only searches for a station that is on the air. It doesn't listen for the warning tone
-- Tried in an emulator, not on a real radio yet
+- **EXIT leaves the weather channels.** EXIT and the weather button both go back to the channel or VFO from before. Up to v2.18 the button always
+  went to the last channel, also from the VFO
+- **Confirmed on a real radio:** the names of the weather channels, Up and Down there, and Low: 1.08 W on 2 m and on GMRS channel 1
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -47,9 +44,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.18**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.19**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.18_UV60D.bin](firmware/KITSUNE_v2.18_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.19_UV60D.bin](firmware/KITSUNE_v2.19_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -88,13 +85,13 @@ reset): hold PTT and side key 1 while switching on.
 
 | | Low | Medium | High |
 |---|---|---|---|
-| 2 m, at 146.520 MHz | 1 W | **2.68 W** | **4.85 W** |
+| 2 m, at 146.520 MHz | **1.08 W** | **2.68 W** | **4.85 W** |
 | 70 cm, at 446.000 MHz | **1.01 W** | **3.00 W** | **4.2 W** |
-| GMRS, on channel 1 | 1 W | **2.58 W** | **3.6 W** |
+| GMRS, on channel 1 | **1.08 W** | **2.58 W** | **3.6 W** |
 | 1.25 m, at 223.500 MHz | **0.04 W** | **0.05 W** | **0.04 W** |
 | GMRS 8 to 14, on channel 8 | **0.26 W** | **0.26 W** | **0.26 W** |
 
-Bold: measured on one radio with a watt meter; other radios may differ a little. The other two are calculated from measurements. High is what the factory
+All measured on one radio with a watt meter; other radios may differ a little. High is what the factory
 calibrated. 1.25 m is hardly more than nothing whatever is set, because the radio is made for 2 m and 70 cm. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 

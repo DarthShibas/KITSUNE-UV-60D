@@ -2,6 +2,12 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+## v2.19
+
+- **EXIT leaves the weather channels.** EXIT and the weather button both go back to the channel or VFO from before. Up to v2.18 the button always
+  went to the last channel, also from the VFO
+- **Confirmed on a real radio:** the names of the weather channels, Up and Down there, and Low: 1.08 W on 2 m and on GMRS channel 1
+
 ## v2.18
 
 - **Weather channels have their names:** NOAA WX1 to WX7 with the frequency below, as on the other radios. The three beyond these are gone

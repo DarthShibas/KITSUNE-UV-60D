@@ -6,7 +6,7 @@ Based on F4HWN v4.3. Changed files say so in their first line.
 plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
 With w = 37/64 of the factory's low value and m = 53/64 of its mid one, low is halfway from w to m (77/128 on 2 m), and medium 19/64 of the way from m to high.
 Measured at 146.52 / 446.00 MHz: w 0.38 / 0.37 W, m 1.76 / 2.03 W, high 4.85 / 4.2 W. GMRS 8 to 14 get w, and narrow.
-Measured with v2.15: low 0.84 / 1.01 W, medium 2.68 / 3.00 W, GMRS channel 8 0.26 W. At 462.5625 MHz: 0.37 / 1.68 / 3.6 W. So from 446 to 462.5 MHz low goes up to 152/128
+Measured with v2.15: low 0.84 / 1.01 W, medium 2.68 / 3.00 W, GMRS channel 8 0.26 W. With v2.17: low 1.08 W at 146.52 and 462.5625 MHz. At 462.5625 MHz: 0.37 / 1.68 / 3.6 W. So from 446 to 462.5 MHz low goes up to 152/128
 of the way to m (at m it was 0.70 W), and
 medium to 40/64 of the way to high (2.58 W). At 223.5 MHz: 0.04 W whatever the bias.
 
@@ -47,7 +47,7 @@ shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`),
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 60,572 of 61,440 bytes.
+**Size**: 60,612 of 61,440 bytes.
 
 ## Tests (emulator)
 

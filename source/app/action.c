@@ -66,11 +66,19 @@ static void ACTION_Finder(bool tone)
 static void ACTION_CopyFrequency(void) { ACTION_Finder(false); }
 static void ACTION_FindTone(void)      { ACTION_Finder(true); }
 
-static void ACTION_Weather(void)
+// To the weather channels, and back to the channel or VFO from before. EXIT goes back too
+void ACTION_Weather(void)
 {
-    const uint8_t v = gEeprom.TX_VFO;
-    gNoaaStay = false;
-    ShowSide(IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE) ? gEeprom.MrChannel[v] : gEeprom.NoaaChannel[v]);
+    static uint8_t before[2] = { 0xFF, 0xFF };      // 0xFF: switched on with the weather
+    const uint8_t v = gEeprom.TX_VFO, now = gEeprom.ScreenChannel[v];
+
+    if (IS_NOAA_CHANNEL(now))
+        ShowSide(before[v] == 0xFF ? gEeprom.MrChannel[v] : before[v]);
+    else {
+        before[v] = now;
+        gNoaaStay = false;
+        ShowSide(gEeprom.NoaaChannel[v]);
+    }
 }
 
 static void ACTION_Reverse(void)
