@@ -131,7 +131,7 @@ static const MenuChoice_t choices[] = {
     { MENU_ARS, 2, offOn, NULL, NULL },
     { MENU_SQL, 10, "%u", NULL, VAR(gEeprom.SQUELCH_LEVEL) },
     { MENU_IN_ZONES, 8, "None\0001\0002\0001 and 2\0003\0001 and 3\0002 and 3\0001, 2 and 3", NULL, NULL },
-    { MENU_S_LIST, 6, "All channels\000Zone 1\000Zone 2\000Zone 3\000Zones\n1, 2 and 3\000Channels\nin no zone", v_S_LIST, VAR(gEeprom.SCAN_LIST_DEFAULT) },
+    { MENU_S_LIST, 6, "All channels\000\000\000\000Zones\n1, 2 and 3\000Channels\nin no zone", v_S_LIST, VAR(gEeprom.SCAN_LIST_DEFAULT) },
     { MENU_SC_REV, 3, "After\nthe signal\000After 5 s\000Stays on\na signal", v_SC_REV, VAR(gEeprom.SCAN_RESUME_MODE) },
     { MENU_TDR, 4, "Off\000On, answers\nwhere heard\000Cross band\000On, TX on\nmain side", NULL, NULL },
     { MENU_NOAA_S, 2, offOn, NULL, VAR(gEeprom.NOAA_AUTO_SCAN) },
@@ -271,6 +271,10 @@ static void words(char *p)
     }
 
     switch (id) {
+        case MENU_S_LIST:
+            SETTINGS_ZoneName(p, sel);      // leaves the others as they are
+            break;
+
         case MENU_SQL:
             if (!sel)
                 strcat(p, " (open)");

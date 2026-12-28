@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.21 for the KSUN UV60D
+# KITSUNE v2.22 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -19,7 +19,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - **Spectrum** of one whole band at a time. Up and Down go from signal to signal, not to noise, and play what is there
 - **FM broadcast** with 40 stations with names, signal bars and a dial
 - **Weather radio:** NOAA WX1 to WX7 with Up, Down or 1 to 7, and EXIT back. And a channel list with names
-- **Three zones** that keep Up and Down, the channel list and the scan inside a group of channels
+- **Three zones with names** that keep Up and Down, the channel list and the scan inside a group of channels. Each can hold all 200
 - **A frequency stays as it was typed**, and what the menu changes on a channel is kept
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
 - **Hold PTT and switch on** to update. The lamp shows reading, writing and scanning, and the screen says PC LINK
@@ -34,11 +34,13 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.21
+## New in v2.22
 
-- **A and B are on the main screen now,** at the left of each side. The selected one is white on black. Before, there was only an arrow
-- **The small 0 in a black box is gone.** It meant that a channel is in no zone. A channel in a zone still shows its number, 1 to 3, at the right
-- **Confirmed on a real radio:** installing it, and A and B are easy to read
+- **Zones have names,** 10 letters each, such as SHTF or LOCAL. Give them on the Zones page of KITSUNE CPS 2.74. The radio shows them in the
+  list of zones (hold `*`), at the top of the main screen and above the channel list. A zone without a name stays Zone 1, 2 or 3
+- At the top of the main screen there is room for four letters as large as before, or eight small ones. With VOX on, for four small ones
+- **Reset, Everything** clears the names of zones and FM stations and the FM stations 21 to 40 too. They were left before. Reset, Settings keeps them
+- Tried in an emulator, also with all 200 channels in one zone, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -49,9 +51,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.21**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.22**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.21_UV60D.bin](firmware/KITSUNE_v2.21_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.22_UV60D.bin](firmware/KITSUNE_v2.22_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -74,8 +76,11 @@ These are the standard ones. The Buttons page of KITSUNE CPS and “More setting
 | `*` | Scan | Zones |
 | F `#` | Channels or VFO | Lock the keys |
 
-**On the main screen:** A or B at the left, white on black for the selected one. 1, 2 or 3 at the right are the zones of the channel, the lock
+**On the main screen:** A or B at the left, white on black for the selected one. At the top is the name of the zone you chose, or nothing with
+all channels. 1, 2 or 3 at the right are the zones of the channel, the lock
 means receive only.
+
+Zones get their names in KITSUNE CPS, and their channels there or with “Channel's zones” in the menu.
 
 While it scans, 0 to 3 choose the zone (0: all channels) and holding M leaves the channel out until the radio is switched off.
 In the channel list, a digit jumps: 1 to channel 20, 2 to 40, 9 to 180.

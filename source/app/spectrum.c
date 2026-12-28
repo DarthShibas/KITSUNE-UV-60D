@@ -535,7 +535,10 @@ void APP_ChannelList(void)
 	AUDIO_AudioPathOff();
 	BACKLIGHT_TurnOn();
 	memset(gStatusLine, 0, 128);
-	UI_PrintStringSmallBufferBold(gEeprom.TX_VFO ? "CHANNELS  SIDE B" : "CHANNELS  SIDE A", gStatusLine + 1);
+	char top[24] = "CHANNELS";
+	SETTINGS_ZoneName(top, gEeprom.SCAN_LIST_DEFAULT);
+	strcat(top, gEeprom.TX_VFO ? "  SIDE B" : "  SIDE A");
+	UI_PrintStringSmallBufferBold(top, gStatusLine + 1);
 	ST7565_BlitStatusLine();
 	for (bool draw = true;;) {
 		if (draw) {

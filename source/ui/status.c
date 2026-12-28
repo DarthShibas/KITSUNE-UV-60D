@@ -137,9 +137,23 @@ void UI_DisplayStatus()
         x1 = x + sizeof(gFontPttOnePush) + 1;
     }
     else if (gEeprom.SCAN_LIST_DEFAULT < 5 && gScanStateDir == SCAN_OFF) {     // the zone, when it isn't all channels
-        sprintf(str, "Z%u", gEeprom.SCAN_LIST_DEFAULT);
-        UI_PrintStringSmallBufferNormal(str, line + x);
-        x1 = x + 15;
+        // its name, if it has one: four letters as they are, up to eight small ones. VOX takes half of the room
+        char               z[16];
+        const unsigned int from = gEeprom.VOX_SWITCH ? x : x - sizeof(gFontVox) - 3, room = x + 17 - from;
+        if (!SETTINGS_ZoneName(z, gEeprom.SCAN_LIST_DEFAULT)) {
+            sprintf(str, "Z%u", gEeprom.SCAN_LIST_DEFAULT);
+            UI_PrintStringSmallBufferNormal(str, line + x);
+            x1 = x + 15;
+        }
+        else if (strlen(z) * 7 <= room) {
+            UI_PrintStringSmallBufferNormal(z, line + from);
+            x1 = from + strlen(z) * 7;
+        }
+        else {
+            z[room / 4] = 0;
+            GUI_DisplaySmallest(z, from, 1, true, true);
+            x1 = from + room;
+        }
     }
     x += sizeof(gFontPttClassic) + 3;
 

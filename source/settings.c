@@ -20,6 +20,7 @@
 #include "driver/bk1080.h"
 #include "driver/bk4819.h"
 #include "driver/eeprom.h"
+#include "external/printf/printf.h"
 #include "misc.h"
 #include "settings.h"
 
@@ -359,6 +360,22 @@ uint32_t SETTINGS_FetchChannelFrequency(const int channel)
     return info.frequency;
 }
 
+// Zones 1 to 3 can have a name of 10 letters. KITSUNE CPS writes it, with a Z in the last of 16 bytes. False: it has none, or isn't one of the three
+bool SETTINGS_ZoneName(char *s, uint8_t zone)
+{
+    if (zone - 1u > 2)
+        return false;
+    EEPROM_ReadBuffer(0x1DC0 + zone * 16, s, 16);
+    const bool own = s[15] == 'Z' && s[0] > ' ' && s[0] < 127;
+    if (!own)
+        sprintf(s, "Zone %u", zone);
+    s[10] = 0;
+    for (char *p = s; *p; p++)
+        if (*p < ' ' || *p > '~')
+            *p = 0;
+    return own;
+}
+
 void SETTINGS_FetchChannelName(char *s, const int channel)
 {
     if (s == NULL)
@@ -398,14 +415,13 @@ void SETTINGS_FactoryReset(bool bIsAll)
         if (
             !(i >= 0x0EE0 && i < 0x0F18) &&         // ANI ID + DTMF codes
             !(i >= 0x0F30 && i < 0x0F50) &&         // AES KEY + F LOCK + Scramble Enable
-            !(i >= 0x1C00 && i < 0x1E00) &&         // DTMF contacts
             !(i >= 0x0EB0 && i < 0x0ED0) &&         // Welcome strings
             !(i >= 0x0EA0 && i < 0x0EA8) &&         // Voice Prompt
             (bIsAll ||
             (
                 !(i >= 0x0D60 && i < 0x0E28) &&     // MR Channel Attributes
                 !(i >= 0x0F18 && i < 0x0F30) &&     // Scan List
-                !(i >= 0x0F50 && i < 0x1C00) &&     // MR Channel Names
+                !(i >= 0x0F50 && i < 0x1E00) &&     // names of channels, zones and FM stations, FM stations 21 to 40
                 !(i >= 0x0E40 && i < 0x0E70) &&     // FM Channels
                 !(i >= 0x0E88 && i < 0x0E90)        // FM settings
                 ))

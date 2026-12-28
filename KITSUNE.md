@@ -47,7 +47,8 @@ nothing to leave.
 **Menu** (`ui/menu.c`, `app/menu.c`): one table has the choices of every item, their texts and where the value is kept.
 
 **Zones** (`radio.c`, `RADIO_NextInZone`): the scan list that is chosen also limits Up, Down and the channel list. An empty one
-counts as all channels.
+counts as all channels. Their names are at EEPROM 0x1DD0, 0x1DE0 and 0x1DF0: 10 letters, and `Z` in the last of 16 bytes, because something older
+may be there (`settings.c`, `SETTINGS_ZoneName`).
 
 **Scan** (`app/chFrScanner.c`): it ends where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, 40 stations.
 1 to 20 are at EEPROM 0x0E40 with their names at 0x1D00, 21 to 40 at 0x1CD0 and 0x1C00, 10 letters each.
@@ -68,7 +69,7 @@ shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`),
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 60,536 of 61,440 bytes.
+**Size**: 60,824 of 61,440 bytes.
 
 ## Tests (emulator)
 
@@ -83,6 +84,7 @@ The scripts in `emulator/` run the released file. Each says ALL OK at the end.
 | `battery.py` | The battery reading with a cable in |
 | `link.py` | The cable with KITSUNE CPS, and PC LINK on the screen |
 | `weather.py` | The weather channels |
+| `zones.py` | The names of zones, and a zone with all 200 channels |
 
 Also done once: the register writes at the start compared with F4HWN's v4.3; spectrum, FM radio, scanning and tone finder; more than an hour
 of random keys, also with an empty and with a random memory, without a fault and with the calibration unchanged.

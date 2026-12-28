@@ -230,6 +230,7 @@ void     SETTINGS_InitEEPROM(void);
 void     SETTINGS_LoadCalibration(void);
 uint32_t SETTINGS_FetchChannelFrequency(const int channel);
 void     SETTINGS_FetchChannelName(char *s, const int channel);
+bool     SETTINGS_ZoneName(char *s, uint8_t zone);     // 16 bytes
 void     SETTINGS_FactoryReset(bool bIsAll);
     void SETTINGS_SaveFM(void);
 void SETTINGS_SaveVfoIndices(void);
