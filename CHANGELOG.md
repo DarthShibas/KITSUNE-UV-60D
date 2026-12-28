@@ -6,7 +6,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 ## v2.22
 
-- **Zones have names,** 10 letters each, such as SHTF or LOCAL. Give them on the Zones page of KITSUNE CPS 2.74. The radio shows them in the
+- **Zones have names,** 10 letters each, such as SHTF or LOCAL. Give them on the Zones page of KITSUNE CPS 2.75. The radio shows them in the
   list of zones (hold `*`), at the top of the main screen and above the channel list. A zone without a name stays Zone 1, 2 or 3
 - At the top of the main screen there is room for four letters as large as before, or eight small ones. With VOX on, for four small ones
 - **Reset, Everything** clears the names of zones and FM stations and the FM stations 21 to 40 too. They were left before. Reset, Settings keeps them
