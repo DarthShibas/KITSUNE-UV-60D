@@ -1,4 +1,4 @@
-# KITSUNE for the KSUN UV60D. Called by ../build.sh, which gives the version: make VERSION=2.19
+# KITSUNE for the KSUN UV60D. Called by ../build.sh, which gives the version: make VERSION=2.20
 T      = ../tools
 TARGET = --target=thumbv6m-none-eabi -mcpu=cortex-m0 -mfloat-abi=soft -ffreestanding -Oz -fomit-frame-pointer
 CFLAGS = $(TARGET) -std=c2x -fshort-enums -flto=full -ffunction-sections -fdata-sections -MMD -Wno-everything \

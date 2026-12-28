@@ -11,16 +11,16 @@ beyond. The others are set between three points: w = 37/64 of the factory's low 
 | | Below 280 MHz | 280 to 446 MHz | 462.56 MHz and up |
 |---|---|---|---|
 | Low, from w towards m | 77/128 | 64/128 | 152/128 |
-| Medium, from m towards High | 19/64 | 19/64 | 40/64 |
+| Medium, from m towards High | 14/64 | 2/64 | 22/64 |
 
-Between 446 and 462.56 MHz they rise evenly. GMRS 8 to 14 get w, and narrow. Measured on one radio:
+Between 446 and 462.56 MHz they rise evenly. GMRS 8 to 14 get w, and narrow. Measured on one radio, except the last column:
 
-| MHz | w | m | Low | Medium | High |
-|---|---|---|---|---|---|
-| 146.520 | 0.38 W | 1.76 W | 1.08 W | 2.68 W | 4.85 W |
-| 446.000 | 0.37 W | 2.03 W | 1.01 W | 3.00 W | 4.2 W |
-| 462.5625 | 0.37 W | 1.68 W | 1.08 W | 2.58 W | 3.6 W |
-| 467.5625 | 0.26 W | | | | |
+| MHz | w | m | 19/64 | 40/64 | High | Low | Medium, calculated |
+|---|---|---|---|---|---|---|---|
+| 146.520 | 0.38 W | 1.76 W | 2.68 W | | 4.85 W | 1.08 W | 2.4 W |
+| 446.000 | 0.37 W | 2.03 W | 3.00 W | | 4.2 W | 1.01 W | 2.1 W |
+| 462.5625 | | 0.70 W | 1.68 W | 2.58 W | 3.6 W | 1.08 W | 1.8 W |
+| 467.5625 | 0.26 W | | | | | | |
 
 At 223.5 MHz it is 0.04 to 0.05 W whatever the setting.
 
@@ -68,7 +68,7 @@ shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`),
 **Battery** (`helper/battery.c`): when the charging sensor comes on, the lift of the voltage is measured once and taken off; above 8.5 V the
 value stands still. Below about 5.7 V, or when the voltage changes by 2 V at once, the radio counts as switched off and starts anew.
 
-**Size**: 60,612 of 61,440 bytes.
+**Size**: 60,620 of 61,440 bytes.
 
 ## Tests (emulator)
 

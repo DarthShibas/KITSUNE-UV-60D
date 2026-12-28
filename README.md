@@ -1,12 +1,12 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.19 for the KSUN UV60D
+# KITSUNE v2.20 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
-> FM radio, the weather channels, PC LINK, the battery reading with a cable in, and installing. The three powers are measured. Use it at your
+> FM radio, the weather channels, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
 > own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
@@ -32,11 +32,12 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.19
+## New in v2.20
 
-- **EXIT leaves the weather channels.** EXIT and the weather button both go back to the channel or VFO from before. Up to v2.18 the button always
-  went to the last channel, also from the VFO
-- **Confirmed on a real radio:** the names of the weather channels, Up and Down there, and Low: 1.08 W on 2 m and on GMRS channel 1
+- **Medium is half of High**, the rule for every MIKA and KITSUNE radio since December 27: about 2.4 W on 2 m, 2.1 W on 70 cm and 1.8 W on GMRS.
+  Up to v2.19 it was 2.68, 3.00 and 2.58 W. The new values are calculated from the powers measured before, and wait for a meter
+- Low (1 W) and High (all the radio has) stay, and so does half a watt at most on GMRS 8 to 14
+- Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -47,9 +48,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.19**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.20**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.19_UV60D.bin](firmware/KITSUNE_v2.19_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.20_UV60D.bin](firmware/KITSUNE_v2.20_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -88,13 +89,14 @@ adjustment and type, reset): hold PTT and side key 1 while switching on.
 
 | | Low | Medium | High |
 |---|---|---|---|
-| 2 m, at 146.520 MHz | **1.08 W** | **2.68 W** | **4.85 W** |
-| 70 cm, at 446.000 MHz | **1.01 W** | **3.00 W** | **4.2 W** |
-| GMRS, on channel 1 | **1.08 W** | **2.58 W** | **3.6 W** |
+| 2 m, at 146.520 MHz | **1.08 W** | 2.4 W | **4.85 W** |
+| 70 cm, at 446.000 MHz | **1.01 W** | 2.1 W | **4.2 W** |
+| GMRS, on channel 1 | **1.08 W** | 1.8 W | **3.6 W** |
 | 1.25 m, at 223.500 MHz | **0.04 W** | **0.05 W** | **0.04 W** |
 | GMRS 8 to 14, on channel 8 | **0.26 W** | **0.26 W** | **0.26 W** |
 
-All measured on one radio with a watt meter; other radios may differ a little. High is what the factory
+Low is 1 W, Medium half of High, High all the radio has. They are fixed, there is nothing to set. Bold: measured on one radio with a watt
+meter; other radios may differ a little. The others are calculated from measurements. High is what the factory
 calibrated. 1.25 m is hardly more than nothing whatever is set, because the radio is made for 2 m and 70 cm. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 

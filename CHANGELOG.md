@@ -2,8 +2,14 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
-**December 27, 2026:** the source was cleaned up: about 3,000 lines that nothing used are gone. The firmware file is still the same one, so there
-is nothing to install.
+**December 27, 2026:** the source was cleaned up: about 3,000 lines that nothing used are gone. v2.19 stayed the same file.
+
+## v2.20
+
+- **Medium is half of High**, the rule for every MIKA and KITSUNE radio since December 27: about 2.4 W on 2 m, 2.1 W on 70 cm and 1.8 W on GMRS.
+  Up to v2.19 it was 2.68, 3.00 and 2.58 W. The new values are calculated from the powers measured before, and wait for a meter
+- Low (1 W) and High (all the radio has) stay, and so does half a watt at most on GMRS 8 to 14
+- Tried in an emulator, not on a real radio yet
 
 ## v2.19
 
