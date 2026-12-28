@@ -6,7 +6,7 @@ Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quanshe
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
-> FM radio, the weather channels, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
+> FM radio, the weather channels, the main screen, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
 > own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
