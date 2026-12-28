@@ -10,7 +10,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
   list of zones (hold `*`), at the top of the main screen and above the channel list. A zone without a name stays Zone 1, 2 or 3
 - At the top of the main screen there is room for four letters as large as before, or eight small ones. With VOX on, for four small ones
 - **Reset, Everything** clears the names of zones and FM stations and the FM stations 21 to 40 too. They were left before. Reset, Settings keeps them
-- Tried in an emulator, also with all 200 channels in one zone, not on a real radio yet
+- **Confirmed on a real radio:** a zone SHTF with 200 channels
 
 ## v2.21
 

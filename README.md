@@ -8,7 +8,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
-> FM radio, the weather channels, the main screen, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
+> FM radio, the weather channels, the main screen, a zone with 200 channels, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
 > own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
@@ -40,7 +40,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
   list of zones (hold `*`), at the top of the main screen and above the channel list. A zone without a name stays Zone 1, 2 or 3
 - At the top of the main screen there is room for four letters as large as before, or eight small ones. With VOX on, for four small ones
 - **Reset, Everything** clears the names of zones and FM stations and the FM stations 21 to 40 too. They were left before. Reset, Settings keeps them
-- Tried in an emulator, also with all 200 channels in one zone, not on a real radio yet
+- **Confirmed on a real radio:** a zone SHTF with 200 channels
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
