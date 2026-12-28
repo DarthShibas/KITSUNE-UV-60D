@@ -8,7 +8,7 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 - **A and B are on the main screen now,** at the left of each side. The selected one is white on black. Before, there was only an arrow
 - **The small 0 in a black box is gone.** It meant that a channel is in no zone. A channel in a zone still shows its number, 1 to 3, at the right
-- Tried in an emulator, not on a real radio yet
+- **Confirmed on a real radio:** installing it, and A and B are easy to read
 
 ## v2.20
 
