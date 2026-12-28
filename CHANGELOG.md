@@ -4,6 +4,12 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 **December 27, 2026:** the source was cleaned up: about 3,000 lines that nothing used are gone. v2.19 stayed the same file.
 
+## v2.21
+
+- **A and B are on the main screen now,** at the left of each side. The selected one is white on black. Before, there was only an arrow
+- **The small 0 in a black box is gone.** It meant that a channel is in no zone. A channel in a zone still shows its number, 1 to 3, at the right
+- Tried in an emulator, not on a real radio yet
+
 ## v2.20
 
 - **Medium is half of High**, the rule for every MIKA and KITSUNE radio since December 27: about 2.4 W on 2 m, 2.1 W on 70 cm and 1.8 W on GMRS.

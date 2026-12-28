@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.20 for the KSUN UV60D
+# KITSUNE v2.21 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -32,11 +32,10 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.20
+## New in v2.21
 
-- **Medium is half of High**, the rule for every MIKA and KITSUNE radio since December 27: about 2.4 W on 2 m, 2.1 W on 70 cm and 1.8 W on GMRS.
-  Up to v2.19 it was 2.68, 3.00 and 2.58 W. The new values are calculated from the powers measured before, and wait for a meter
-- Low (1 W) and High (all the radio has) stay, and so does half a watt at most on GMRS 8 to 14
+- **A and B are on the main screen now,** at the left of each side. The selected one is white on black. Before, there was only an arrow
+- **The small 0 in a black box is gone.** It meant that a channel is in no zone. A channel in a zone still shows its number, 1 to 3, at the right
 - Tried in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
@@ -48,9 +47,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.20**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.21**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.20_UV60D.bin](firmware/KITSUNE_v2.20_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.21_UV60D.bin](firmware/KITSUNE_v2.21_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -72,6 +71,9 @@ These are the standard ones. The Buttons page of KITSUNE CPS and “More setting
 | 0-9 | Digit | 0 FM broadcast, 1 scan, 2 switch A/B, 3 channels or VFO, 4 copy frequency, 5 weather, 6 power, 7 VOX, 8 reverse, 9 call channel |
 | `*` | Scan | Zones |
 | F `#` | Channels or VFO | Lock the keys |
+
+**On the main screen:** A or B at the left, white on black for the selected one. 1, 2 or 3 at the right are the zones of the channel, the lock
+means receive only.
 
 While it scans, 0 to 3 choose the zone (0: all channels) and holding M leaves the channel out until the radio is switched off.
 In the channel list, a digit jumps: 1 to channel 20, 2 to 40, 9 to 180.

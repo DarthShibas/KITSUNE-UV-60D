@@ -209,7 +209,7 @@ void DisplayRSSIBar(const bool now)
     if(RxLine >= 0 && center_line != CENTER_LINE_IN_USE)
     {
         if (RxBlink == 0 || RxBlink == 1) {
-            UI_PrintStringSmallBold("RX", 8, 0, RxLine);
+            UI_PrintStringSmallBold("RX", 10, 0, RxLine);
             if (RxBlink == 1) RxBlink = 2;
         } else {
             for (uint8_t i = 8; i < 24; i++)
@@ -445,18 +445,10 @@ void UI_DisplayMain(void)
                     continue;
                 }
             }
+        }
 
-            // highlight the selected/used VFO with a marker
-            if (isMainVFO)
-                memcpy(p_line0 + 0, BITMAP_VFO_Default, sizeof(BITMAP_VFO_Default));
-        }
-        else // active TX VFO
-        {   // highlight the selected/used VFO with a marker
-            if (isMainVFO)
-                memcpy(p_line0 + 0, BITMAP_VFO_Default, sizeof(BITMAP_VFO_Default));
-            else
-                memcpy(p_line0 + 0, BITMAP_VFO_NotDefault, sizeof(BITMAP_VFO_NotDefault));
-        }
+        // A or B
+        memcpy(p_line0 + 0, BITMAP_VFO_Letter[vfo_num][isMainVFO], sizeof(BITMAP_VFO_Letter[0][0]));
 
         uint32_t frequency = gEeprom.VfoInfo[vfo_num].pRX->Frequency;
 
@@ -475,7 +467,7 @@ void UI_DisplayMain(void)
                 if (activeTxVFO == vfo_num)
                 {   // show the TX symbol
                     mode = VFO_MODE_TX;
-                    UI_PrintStringSmallBold("TX", 8, 0, line);
+                    UI_PrintStringSmallBold("TX", 10, 0, line);
                 }
             }
         }
@@ -500,7 +492,7 @@ void UI_DisplayMain(void)
             {
                 if(RxOnVfofrequency == frequency && !isMainOnly())
                 {
-                    UI_PrintStringSmallNormal(">>", 8, 0, line);
+                    UI_PrintStringSmallNormal(">>", 10, 0, line);
                 }
 
                 if(RxBlinkLed == 1)
@@ -578,11 +570,7 @@ void UI_DisplayMain(void)
 
                     countList = att.scanlist1 + att.scanlist2 + att.scanlist3;
 
-                    if(countList == 0)
-                    {
-                        memcpy(p_line0 + 127 - (1 * 6), BITMAP_ScanList0, sizeof(BITMAP_ScanList0));
-                    }
-                    else
+                    if(countList != 0)   // a channel that is in no zone shows nothing
                     {
                         shiftList = countList;
 

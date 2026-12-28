@@ -147,26 +147,11 @@ const uint8_t BITMAP_VFO_Lock[7] =
     0b01111100,
 };
 
-const uint8_t BITMAP_VFO_Default[7] =
+// The letter of the side: white on black for the selected one, else black on white
+const uint8_t BITMAP_VFO_Letter[2][2][8] =
 {
-    0b01111111,
-    0b01111111,
-    0b00111110,
-    0b00111110,
-    0b00011100,
-    0b00011100,
-    0b00001000
-};
-
-const uint8_t BITMAP_VFO_NotDefault[7] =
-{
-    0b01000001,
-    0b01000001,
-    0b00100010,
-    0b00100010,
-    0b00010100,
-    0b00010100,
-    0b00001000
+    { { 0x00, 0x3C, 0x0A, 0x0A, 0x0A, 0x0A, 0x3C, 0x00 }, { 0x7F, 0x43, 0x75, 0x75, 0x75, 0x75, 0x43, 0x7F } },
+    { { 0x00, 0x3E, 0x2A, 0x2A, 0x2A, 0x2A, 0x14, 0x00 }, { 0x7F, 0x41, 0x55, 0x55, 0x55, 0x55, 0x6B, 0x7F } }
 };
 
 const uint8_t BITMAP_ScanList0[7] =

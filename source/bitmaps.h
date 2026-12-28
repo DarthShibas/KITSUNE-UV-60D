@@ -24,8 +24,7 @@ extern const uint8_t BITMAP_BatteryLevel1[17];
     extern const uint8_t gFontVox[2][6];
 
 extern const uint8_t BITMAP_Antenna[5];
-extern const uint8_t BITMAP_VFO_Default[7];
-extern const uint8_t BITMAP_VFO_NotDefault[7];
+extern const uint8_t BITMAP_VFO_Letter[2][2][8];
 extern const uint8_t BITMAP_VFO_Lock[7];
 extern const uint8_t BITMAP_ScanList0[7];
 extern const uint8_t BITMAP_ScanList1[7];
