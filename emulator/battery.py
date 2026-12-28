@@ -3,7 +3,7 @@
 import subprocess,re,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 src=open('test.py').read().split('C=[')[0]; exec(src.replace('os.chdir(os.path.dirname(os.path.abspath(__file__)))',''))
-A=next(l.split()[0] for l in subprocess.run(['llvm-nm','../source/f4hwn'],capture_output=True,text=True).stdout.splitlines() if l.endswith(' gBatteryVoltageAverage'))
+A=next(l.split()[0] for l in subprocess.run(['llvm-nm','../source/kitsune'],capture_output=True,text=True).stdout.splitlines() if l.endswith(' gBatteryVoltageAverage'))
 raw=lambda v:'adc %d'%round(v*2200/7.6)
 ramp=lambda a,b,n:[(round(a+(b-a)*(1-2.718**(-i/2)),3),1) for i in range(1,n)]
 bad=0; TOL=.05

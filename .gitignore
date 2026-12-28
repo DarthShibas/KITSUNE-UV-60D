@@ -1,7 +1,7 @@
 *.o
 *.d
 *.map
-source/f4hwn
+source/kitsune
 kitsune.bin
 build.log
 emulator/emu

@@ -15,13 +15,9 @@
  */
 
 #include "backlight.h"
-#include "bsp/dp32g030/gpio.h"
 #include "bsp/dp32g030/pwmplus.h"
 #include "bsp/dp32g030/portcon.h"
-#include "driver/gpio.h"
 #include "settings.h"
-
-    #include "driver/system.h"
     #include "audio.h"
     #include "misc.h"
 
@@ -49,12 +45,12 @@ void BACKLIGHT_InitHardware()
         | PORTCON_PORTB_SEL0_B6_BITS_PWMP0_CH0
         ;
 
-    PWM_PLUS0_GEN =     
+    PWM_PLUS0_GEN =
         PWMPLUS_GEN_CH0_OE_BITS_ENABLE |
         PWMPLUS_GEN_CH0_OUTINV_BITS_ENABLE |
         0;
 
-    PWM_PLUS0_CFG =     
+    PWM_PLUS0_CFG =
         PWMPLUS_CFG_CNT_REP_BITS_ENABLE |
         PWMPLUS_CFG_COUNTER_EN_BITS_ENABLE |
         0;
@@ -75,11 +71,9 @@ void BACKLIGHT_TurnOn(void)
 {
         gSleepModeCountdown_500ms = gSetting_set_off * 120;
 
-        gBacklightBrightnessOld = BACKLIGHT_GetBrightness();
-
     if (gEeprom.BACKLIGHT_TIME == 0) {
         BACKLIGHT_TurnOff();
-            if(gK5startup == true) 
+            if(gK5startup == true)
             {
                 BACKLIGHT_Sound();
             }
@@ -127,11 +121,4 @@ void BACKLIGHT_SetBrightness(uint8_t brigtness)
 {
     currentBrightness = brigtness;
     PWM_PLUS0_CH0_COMP = value[brigtness] * 4;
-    //PWM_PLUS0_CH0_COMP = (1 << brigtness) - 1;
-    //PWM_PLUS0_SWLOAD = 1;
-}
-
-uint8_t BACKLIGHT_GetBrightness(void)
-{
-    return currentBrightness;
 }

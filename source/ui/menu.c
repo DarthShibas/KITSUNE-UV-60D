@@ -16,22 +16,10 @@
  */
 
 #include <string.h>
-#include <stdlib.h>
-
-#include "../app/dtmf.h"
 #include "../app/menu.h"
-#include "../bitmaps.h"
-#include "../board.h"
-#include "../dcs.h"
-#include "../driver/backlight.h"
-#include "../driver/bk4819.h"
-#include "../driver/eeprom.h"
 #include "../driver/st7565.h"
 #include "../external/printf/printf.h"
-#include "../frequencies.h"
-#include "../helper/battery.h"
 #include "../misc.h"
-#include "../settings.h"
     #include "../version.h"
 #include "helper.h"
 #include "inputbox.h"

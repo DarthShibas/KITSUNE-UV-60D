@@ -58,14 +58,6 @@ enum {
     VFO_CONFIGURE_RELOAD
 };
 
-enum AlarmState_t {
-    ALARM_STATE_OFF = 0,
-    ALARM_STATE_TXALARM,
-    ALARM_STATE_SITE_ALARM,
-    ALARM_STATE_TX1750
-};
-typedef enum AlarmState_t AlarmState_t;
-
 enum ReceptionMode_t {
     RX_MODE_NONE = 0,   // squelch close ?
     RX_MODE_DETECTED,   // signal detected
@@ -82,14 +74,11 @@ enum BacklightOnRxTx_t {
 
 extern const uint8_t         fm_radio_countdown_500ms;
 extern const uint16_t        fm_play_countdown_scan_10ms;
-extern const uint16_t        fm_play_countdown_noscan_10ms;
 extern const uint16_t        fm_restore_countdown_10ms;
 
 extern const uint8_t        vfo_state_resume_countdown_500ms;
 
 extern const uint16_t        menu_timeout_long_500ms;
-
-extern const uint8_t         DTMF_RX_live_timeout_500ms;
 
 extern const uint8_t         key_input_timeout_500ms;
 
@@ -112,7 +101,6 @@ extern const uint16_t        NOAA_countdown_3_10ms;
 
 extern const uint16_t        dual_watch_count_after_tx_10ms;
 extern const uint16_t        dual_watch_count_after_rx_10ms;
-extern const uint16_t        dual_watch_count_after_1_10ms;
 extern const uint16_t        dual_watch_count_after_2_10ms;
 extern const uint16_t        dual_watch_count_toggle_10ms;
 extern const uint16_t        dual_watch_count_noaa_10ms;
@@ -121,19 +109,12 @@ extern const uint16_t        dual_watch_count_noaa_10ms;
 extern const uint16_t        scan_pause_delay_in_1_10ms;
 extern const uint16_t        scan_pause_delay_in_2_10ms;
 extern const uint16_t        scan_pause_delay_in_3_10ms;
-extern const uint16_t        scan_pause_delay_in_4_10ms;
 extern const uint16_t        scan_pause_delay_in_5_10ms;
-extern const uint16_t        scan_pause_delay_in_6_10ms;
-extern const uint16_t        scan_pause_delay_in_7_10ms;
-
-//extern const uint16_t        gMax_bat_v;
-//extern const uint16_t        gMin_bat_v;
 
 extern const uint8_t         gMicGain_dB2[5];
 
 extern bool                  gSetting_350EN;
 extern uint8_t               gSetting_F_LOCK;
-extern bool                  gSetting_ScrambleEnable;
 
 extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 
@@ -157,24 +138,17 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
     extern uint8_t            gCB;
     extern bool               gSaveRxMode;
     extern uint8_t            crc[15];
-    extern uint8_t            lErrorsDuringAirCopy;
-    extern uint8_t            gAircopyStep;
 
     extern bool              gSetting_mic_bar;
 extern uint8_t               gSetting_battery_text;
 
 extern bool                  gMonitor;
 
-extern const uint32_t        gDefaultAesKey[4];
 extern uint32_t              gCustomAesKey[4];
 extern bool                  bHasCustomAesKey;
 extern uint32_t              gChallenge[4];
-extern uint8_t               gTryCount;
 
 extern uint16_t              gEEPROM_RSSI_CALIB[7][4];
-
-extern uint16_t              gEEPROM_1F8A;
-extern uint16_t              gEEPROM_1F8C;
 
 typedef union {
     struct {
@@ -227,9 +201,6 @@ extern uint8_t               gFoundCTCSS;
 extern uint8_t               gFoundCDCSS;
 extern bool                  gEndOfRxDetectedMaybe;
 
-extern int16_t               gVFO_RSSI[2];
-extern uint8_t               gVFO_RSSI_bar_level[2];
-
 // battery critical, limit functionality to minimum
 extern uint8_t               gReducedService;
 extern uint8_t               gBatteryVoltageIndex;
@@ -246,8 +217,6 @@ enum
 
 extern volatile bool     gScheduleScanListen;
 extern volatile uint16_t gScanPauseDelayIn_10ms;
-
-extern AlarmState_t          gAlarmState;
 extern uint16_t              gMenuCountdown;
 extern bool                  gPttWasReleased;
 extern bool                  gPttWasPressed;
@@ -285,22 +254,18 @@ extern ReceptionMode_t       gRxReceptionMode;
 
  //TRUE when dual watch is momentarly suspended and RX_VFO is locked to either last TX or RX
 extern bool                  gRxVfoIsActive;
-extern uint8_t               gAlarmToneCounter;
-extern uint16_t              gAlarmRunningCounter;
 extern bool                  gKeyBeingHeld;
 extern bool                  gPttIsPressed;
 extern uint8_t               gPttDebounceCounter;
 extern uint8_t               gMenuListCount;
 extern uint8_t               gBackup_CROSS_BAND_RX_TX;
 extern uint8_t               gScanDelay_10ms;
-extern uint8_t               gFSKWriteIndex;
     extern bool              gIsNoaaMode;
     extern bool              gNoaaStay;     // chosen by hand: don't search for another one
     extern uint8_t           gNoaaChannel;
 extern volatile bool         gNextTimeslice;
 extern bool                  gUpdateDisplay;
 extern bool                  gF_LOCK;
-    extern uint8_t           gFM_ChannelPosition;
 extern uint8_t               gShowChPrefix;
 extern volatile uint8_t      gFoundCDCSSCountdown_10ms;
 extern volatile uint8_t      gFoundCTCSSCountdown_10ms;
@@ -318,7 +283,6 @@ extern volatile uint8_t      boot_counter_10ms;
     extern bool                  gBackLight;
     extern bool                  gMute;
     extern uint8_t               gBacklightTimeOriginal;
-    extern uint8_t               gBacklightBrightnessOld;
     extern uint8_t               gPttOnePushCounter;
     extern uint32_t              gBlinkCounter;
 

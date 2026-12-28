@@ -2,17 +2,32 @@
 
 Based on F4HWN v4.3. Changed files say so in their first line.
 
-**Transmitting** (`radio.c`, `frequencies.c`): one function decides, `RADIO_TxAllowed`. The default plan is the US amateur bands
-plus the 30 GMRS channels. High power is what the factory calibrated; F4HWN adds 30 steps to it.
-With w = 37/64 of the factory's low value and m = 53/64 of its mid one, low is halfway from w to m (77/128 on 2 m), and medium 19/64 of the way from m to high.
-Measured at 146.52 / 446.00 MHz: w 0.38 / 0.37 W, m 1.76 / 2.03 W, high 4.85 / 4.2 W. GMRS 8 to 14 get w, and narrow.
-Measured with v2.15: low 0.84 / 1.01 W, medium 2.68 / 3.00 W, GMRS channel 8 0.26 W. With v2.17: low 1.08 W at 146.52 and 462.5625 MHz. At 462.5625 MHz: 0.37 / 1.68 / 3.6 W. So from 446 to 462.5 MHz low goes up to 152/128
-of the way to m (at m it was 0.70 W), and
-medium to 40/64 of the way to high (2.58 W). At 223.5 MHz: 0.04 W whatever the bias.
+**Transmitting** (`radio.c`, `frequencies.c`): one function decides, `RADIO_TxAllowed`. The default plan is the US amateur bands 144, 222 and
+420 MHz plus the 30 GMRS channels.
+
+**Power** (`radio.c`, `RADIO_ConfigureSquelchAndOutputPower`): High is exactly what the factory calibrated; F4HWN's own firmware goes 30 steps
+beyond. The others are set between three points: w = 37/64 of the factory's low value, m = 53/64 of its mid value, and High.
+
+| | Below 280 MHz | 280 to 446 MHz | 462.56 MHz and up |
+|---|---|---|---|
+| Low, from w towards m | 77/128 | 64/128 | 152/128 |
+| Medium, from m towards High | 19/64 | 19/64 | 40/64 |
+
+Between 446 and 462.56 MHz they rise evenly. GMRS 8 to 14 get w, and narrow. Measured on one radio:
+
+| MHz | w | m | Low | Medium | High |
+|---|---|---|---|---|---|
+| 146.520 | 0.38 W | 1.76 W | 1.08 W | 2.68 W | 4.85 W |
+| 446.000 | 0.37 W | 2.03 W | 1.01 W | 3.00 W | 4.2 W |
+| 462.5625 | 0.37 W | 1.68 W | 1.08 W | 2.58 W | 3.6 W |
+| 467.5625 | 0.26 W | | | | |
+
+At 223.5 MHz it is 0.04 to 0.05 W whatever the setting.
 
 **Memory layout** (`misc.h`, `radio.c`, `settings.c`): as in the factory's and egzumer's firmware.
 What the buttons do is at 0x1BE0, behind the last name: hold 0 to 9, `*`, hold `*`, EXIT, hold EXIT, a byte of
-switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp, 5 no lamp while scanning), and `L`, the last of 16 bytes (`K` up to v2.2). Without
+switches (bit 0 no automatic shift, 1-3 menu time out, 4 no receive lamp, 5 no lamp while scanning, 6 start tone on, 7 start tone
+off; neither means as the start picture was set), and `L`, the last of 16 bytes (`K` up to v2.2). Without
 it the first start sets the buttons and settings all KITSUNE and MIKA radios share (`settings.c`, `MigrateKeys`).
 Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 3 is low too), 4 busy lock, 5-6 unused,
@@ -37,6 +52,12 @@ counts as all channels.
 **Scan** (`app/chFrScanner.c`): it ends where it is. **FM radio** (`app/fm.c`, `ui/fmradio.c`): new keys and screen, 40 stations.
 1 to 20 are at EEPROM 0x0E40 with their names at 0x1D00, 21 to 40 at 0x1CD0 and 0x1C00, 10 letters each.
 
+**Weather** (`app/action.c`, `app/main.c`): seven channels with names. The button searches once if "Weather alert" is on; the button and EXIT go
+back to the channel or VFO from before. There is no detector for the 1050 Hz warning tone.
+
+**Build** (`build.sh`, `source/Makefile`, `tools/`): clang instead of gcc, and none of F4HWN's switches. What they left out is not in the
+source any more. `tools/mini.c` has the few library functions that are needed.
+
 **printf** (`external/printf/printf.c`): new, only what is needed.
 
 **Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs. While a computer reads or writes, `UI_DisplayLink` (`ui/welcome.c`)
@@ -51,8 +72,17 @@ value stands still. Below about 5.7 V, or when the voltage changes by 2 V at onc
 
 ## Tests (emulator)
 
-Start-up register writes compared with F4HWN's own v4.3 release; every menu item; every button (`emulator/buttons.py`); what the menu changes (`emulator/menu.py`); when it transmits (`emulator/test.py`); the battery reading
-with a cable in (`emulator/battery.py`); spectrum,
-FM radio, weather, scanning, tone finder; the cable with KITSUNE CPS
-and the screen meanwhile (`emulator/link.py`); the weather channels (`emulator/weather.py`); more than an hour of random keys, also with an empty and with a random
-memory, without a fault and with the calibration unchanged.
+The scripts in `emulator/` run the released file. Each says ALL OK at the end.
+
+| Script | What it checks |
+|---|---|
+| `test.py` | When it transmits |
+| `power.py` | The three powers |
+| `buttons.py` | Every button |
+| `menu.py` | Every menu item, and what the menu changes |
+| `battery.py` | The battery reading with a cable in |
+| `link.py` | The cable with KITSUNE CPS, and PC LINK on the screen |
+| `weather.py` | The weather channels |
+
+Also done once: the register writes at the start compared with F4HWN's v4.3; spectrum, FM radio, scanning and tone finder; more than an hour
+of random keys, also with an empty and with a random memory, without a fault and with the calibration unchanged.

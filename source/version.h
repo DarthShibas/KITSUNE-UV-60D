@@ -21,5 +21,3 @@ extern const char Version[];
 extern const char UART_Version[];
 
 #endif
-
-extern const char Edition[];

@@ -14,7 +14,7 @@
         }
         else
         {
-            GPIO_SetBit(&GPIOC->DATA, GPIOC_PIN_FLASHLIGHT);    
+            GPIO_SetBit(&GPIOC->DATA, GPIOC_PIN_FLASHLIGHT);
         }
 
         gFlashLightState = (gFlashLightState) ? false : true;

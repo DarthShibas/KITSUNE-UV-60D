@@ -20,12 +20,10 @@
 #include "driver/bk1080.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
-#include "misc.h"
 #include "settings.h"
 #include "ui/fmradio.h"
 #include "ui/helper.h"
 #include "ui/inputbox.h"
-#include "ui/ui.h"
 
 void UI_DisplayFM(void)
 {
@@ -76,4 +74,3 @@ void UI_DisplayFM(void)
     GUI_DisplaySmallest(gEeprom.FM_IsMrMode ? "#:FREQ  *:SEEK  MENU:REMOVE" : i >= 0 ? "#:LIST  *:SEEK  MENU:REMOVE" : "#:LIST  *:SEEK  MENU:SAVE", 2, 50, false, true);
     ST7565_BlitFullScreen();
 }
-

@@ -29,7 +29,7 @@ uint8_t gStatusLine[LCD_WIDTH];
 uint8_t gFrameBuffer[FRAME_LINES][LCD_WIDTH];
 
 static void DrawLine(uint8_t column, uint8_t line, const uint8_t * lineBuffer, unsigned size_defVal)
-{   
+{
     ST7565_SelectColumnAndLine(column + 4, line);
     GPIO_SetBit(&GPIOB->DATA, GPIOB_PIN_ST7565_A0);
     for (unsigned i = 0; i < size_defVal; i++) {
@@ -145,10 +145,10 @@ const uint8_t ST7565_CMD_SET_EV = 0x81;
 // VF: Built-in Follower
 const uint8_t ST7565_CMD_POWER_CIRCUIT = 0x28;
 // Set display start line 0-63
-// 0 0 0 1 S5 S4 S3 S2 S1 S0 
+// 0 0 0 1 S5 S4 S3 S2 S1 S0
 const uint8_t ST7565_CMD_SET_START_LINE = 0x40;
-// Display ON/OFF 
-// 0 0 1 0 1 0 1 1 1 D 
+// Display ON/OFF
+// 0 0 1 0 1 0 1 1 1 D
 // D=1, display ON
 // D=0, display OFF
 const uint8_t ST7565_CMD_DISPLAY_ON_OFF = 0xAE;
@@ -164,7 +164,7 @@ uint8_t cmds[] = {
     ST7565_CMD_SET_EV,                      // Set contrast
     31,
 
-    ST7565_CMD_POWER_CIRCUIT | 0b111,       // Built-in power circuit ON/OFF: VB=1 VR=1 VF=1 
+    ST7565_CMD_POWER_CIRCUIT | 0b111,       // Built-in power circuit ON/OFF: VB=1 VR=1 VF=1
     ST7565_CMD_SET_START_LINE | 0,          // Set Start Line: 0
     ST7565_CMD_DISPLAY_ON_OFF | 1,          // Display ON/OFF: ON
 };
@@ -198,7 +198,6 @@ uint8_t cmds[] = {
         return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
     }
 
-    
 void ST7565_Init(void)
 {
     SPI0_Init();
@@ -221,7 +220,7 @@ void ST7565_Init(void)
         ST7565_WriteByte(ST7565_CMD_POWER_CIRCUIT | 0b111);   // VB=1 VR=1 VF=1
 
     SYSTEM_DelayMs(40);
-    
+
     ST7565_WriteByte(ST7565_CMD_SET_START_LINE | 0);   // line 0
     ST7565_WriteByte(ST7565_CMD_DISPLAY_ON_OFF | 1);   // D=1
     SPI_WaitForUndocumentedTxFifoStatusBit();

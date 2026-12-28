@@ -107,14 +107,10 @@ void BK1080_Mute(bool Mute)
 
 void BK1080_SetFrequency(uint16_t frequency, uint8_t band/*, uint8_t space*/)
 {
-    //uint8_t spacings[] = {20,10,5};
-    //space %= 3;
-
     uint16_t channel = (frequency - BK1080_GetFreqLoLimit(band))/* * 10 / spacings[space]*/;
 
     uint16_t regval = BK1080_ReadRegister(BK1080_REG_05_SYSTEM_CONFIGURATION2);
     regval = (regval & ~(0b11 << 6)) | ((band & 0b11) << 6);
-    //regval = (regval & ~(0b11 << 4)) | ((space & 0b11) << 4);
 
     BK1080_WriteRegister(BK1080_REG_05_SYSTEM_CONFIGURATION2, regval);
 
@@ -140,4 +136,3 @@ uint16_t BK1080_GetFreqHiLimit(uint8_t band)
     static const uint16_t lim[] = {1080, 1080, 900, 760};
     return lim[band % 4];
 }
-

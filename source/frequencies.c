@@ -18,7 +18,6 @@
 #include "frequencies.h"
 #include "misc.h"
 #include "settings.h"
-#include <assert.h>
 
 // the BK4819 has 2 bands it covers, 18MHz ~ 630MHz and 760MHz ~ 1300MHz
 
@@ -134,13 +133,13 @@ uint32_t FREQUENCY_RoundToStep(uint32_t freq, uint16_t step)
 {
     if(step == 833) {
         uint32_t base = freq/2500*2500;
-        int chno = (freq - base) / 700;    // convert entered aviation 8.33Khz channel number scheme to actual frequency. 
+        int chno = (freq - base) / 700;    // convert entered aviation 8.33Khz channel number scheme to actual frequency.
         return base + (chno * 833) + (chno == 3);
     }
 
     if(step == 1)
         return freq;
-    if(step >= 1000) 
+    if(step >= 1000)
         step = step/2;
     return (freq + (step + 1) / 2) / step * step;
 }

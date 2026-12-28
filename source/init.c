@@ -17,7 +17,6 @@
  */
 
 #include <stdint.h>
-#include <string.h>
 
 extern uint32_t __bss_start__[];
 extern uint32_t __bss_end__[];

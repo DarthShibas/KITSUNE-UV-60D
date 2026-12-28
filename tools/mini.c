@@ -8,10 +8,7 @@ NB void *memmove(void *d,const void *s,size_t n){uint8_t *a=d;const uint8_t *b=s
 NB void *memset(void *d,int c,size_t n){uint8_t *a=d;while(n--)*a++=(uint8_t)c;return d;}
 NB int memcmp(const void *x,const void *y,size_t n){const uint8_t *a=x,*b=y;for(;n--;a++,b++)if(*a!=*b)return *a-*b;return 0;}
 NB size_t strlen(const char *s){const char *p=s;while(*p)p++;return (size_t)(p-s);}
-NB int strcmp(const char *a,const char *b){while(*a&&*a==*b)a++,b++;return (uint8_t)*a-(uint8_t)*b;}
-NB int strncmp(const char *a,const char *b,size_t n){for(;n;n--,a++,b++){if(*a!=*b)return (uint8_t)*a-(uint8_t)*b;if(!*a)break;}return 0;}
 NB char *strcpy(char *d,const char *s){char *r=d;while((*d++=*s++));return r;}
-NB char *strncpy(char *d,const char *s,size_t n){size_t i=0;for(;i<n&&s[i];i++)d[i]=s[i];for(;i<n;i++)d[i]=0;return d;}
 NB char *strcat(char *d,const char *s){char *r=d;while(*d)d++;while((*d++=*s++));return r;}
 NB void __aeabi_memset(void*d,size_t n,int c){memset(d,c,n);}
 NB void __aeabi_memclr(void*d,size_t n){memset(d,0,n);}

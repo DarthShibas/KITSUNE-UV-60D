@@ -14,26 +14,17 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include "driver/bk4819-regs.h"
 #include <string.h>
 
 #include "am_fix.h"
 #include "app/dtmf.h"
     #include "app/fm.h"
-#include "audio.h"
-#include "bsp/dp32g030/gpio.h"
-#include "dcs.h"
 #include "driver/bk4819.h"
 #include "driver/eeprom.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
-#include "frequencies.h"
 #include "functions.h"
-#include "helper/battery.h"
 #include "misc.h"
 #include "radio.h"
-#include "settings.h"
 #include "ui/menu.h"
 
 VFO_Info_t    *gTxVfo;
@@ -46,7 +37,6 @@ const char gModulationStr[MODULATION_UKNOWN][4] = {
     [MODULATION_FM]="FM",
     [MODULATION_AM]="AM",
     [MODULATION_USB]="USB",
-
 };
 
 bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList)
@@ -65,29 +55,6 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
 
     if (!checkScanList || scanList > 4)
         return true;
-
-    /*
-    if(scanList == 0 && (att.scanlist1 == 1 || att.scanlist2 == 1 || att.scanlist3 == 1))
-    {
-        return false;
-    }
-    else if(scanList == 1 && att.scanlist1 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 2 && att.scanlist2 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 3 && att.scanlist3 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 4 && (att.scanlist1 == 0 && att.scanlist2 == 0 && att.scanlist3 == 0))
-    {
-        return false;
-    }
-    */
 
     if ((scanList == 0 && (att.scanlist1 == 1 || att.scanlist2 == 1 || att.scanlist3 == 1)) ||
         (scanList == 1 && att.scanlist1 != 1) ||
@@ -267,7 +234,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
     {
         uint8_t tmp;
         uint8_t data[8];
-        
+
         // ***************
 
         EEPROM_ReadBuffer(base + 8, data, sizeof(data));
@@ -427,7 +394,6 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 
 void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 {
-
     // *******************************
     // squelch
 
@@ -446,7 +412,7 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     }
     else
     {   // squelch >= 1
-        Base += gEeprom.SQUELCH_LEVEL;                                        // my eeprom squelch-1
+        Base += gEeprom.SQUELCH_LEVEL;                                        // squelch 1
                                                                               // VHF   UHF
         EEPROM_ReadBuffer(Base + 0x00, &pInfo->SquelchOpenRSSIThresh,    1);  //  50    10
         EEPROM_ReadBuffer(Base + 0x10, &pInfo->SquelchCloseRSSIThresh,   1);  //  40     5
@@ -460,7 +426,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
         uint16_t noise_open   = pInfo->SquelchOpenNoiseThresh;
         uint16_t noise_close  = pInfo->SquelchCloseNoiseThresh;
 
-#if ENABLE_SQUELCH_MORE_SENSITIVE
         uint16_t rssi_open    = pInfo->SquelchOpenRSSIThresh;
         uint16_t rssi_close   = pInfo->SquelchCloseRSSIThresh;
         uint16_t glitch_open  = pInfo->SquelchOpenGlitchThresh;
@@ -483,7 +448,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
         pInfo->SquelchCloseRSSIThresh   = (rssi_close   > 255) ? 255 : rssi_close;
         pInfo->SquelchOpenGlitchThresh  = (glitch_open  > 255) ? 255 : glitch_open;
         pInfo->SquelchCloseGlitchThresh = (glitch_close > 255) ? 255 : glitch_close;
-#endif
 
         pInfo->SquelchOpenNoiseThresh   = (noise_open   > 127) ? 127 : noise_open;
         pInfo->SquelchCloseNoiseThresh  = (noise_close  > 127) ? 127 : noise_close;
@@ -493,17 +457,6 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
     // output power
 
     Band = FREQUENCY_GetBand(pInfo->pTX->Frequency);
-
-    // my eeprom calibration data 
-    //
-    // 1ED0 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff  50 MHz
-    // 1EE0 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff 108 MHz
-    // 1EF0 5f 5f 5f 69 69 69 87 87 87 ff ff ff ff ff ff ff 137 MHz
-    // 1F00 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff 174 MHz
-    // 1F10 5f 5f 5f 69 69 69 87 87 87 ff ff ff ff ff ff ff 350 MHz
-    // 1F20 5f 5f 5f 69 69 69 87 87 87 ff ff ff ff ff ff ff 400 MHz
-    // 1F30 32 32 32 64 64 64 8c 8c 8c ff ff ff ff ff ff ff 470 MHz
-
     uint8_t Txp[9];     // the factory's low, mid and high, at the lower end, the middle and the upper end of the band
 
     // The same three on every MIKA and KITSUNE radio: low 1 W, medium about half of high, high what the factory calibrated.
@@ -622,7 +575,6 @@ void RADIO_SetupRegisters(bool switchToForeground)
         case BK4819_FILTER_BW_WIDE:
         case BK4819_FILTER_BW_NARROW:
         case BK4819_FILTER_BW_NARROWER:
-//              BK4819_SetFilterBandwidth(Bandwidth, gRxVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
                 BK4819_SetFilterBandwidth(Bandwidth, true);
             break;
     }
@@ -665,7 +617,6 @@ void RADIO_SetupRegisters(bool switchToForeground)
     BK4819_ToggleGpioOut(BK4819_GPIO0_PIN28_RX_ENABLE, true);
 
     // AF RX Gain and DAC
-    //BK4819_WriteRegister(BK4819_REG_48, 0xB3A8);  // 1011 00 111010 1000
     BK4819_WriteRegister(BK4819_REG_48,
         (11u << 12)                 |     // ??? .. 0 ~ 15, doesn't seem to make any difference
         ( 0u << 10)                 |     // AF Rx Gain-1
@@ -685,20 +636,14 @@ void RADIO_SetupRegisters(bool switchToForeground)
             {
                 default:
                 case CODE_TYPE_OFF:
-                    BK4819_SetCTCSSFrequency(SQL_TONE);
-                    BK4819_SetTailDetection(SQL_TONE); // Default 550 = QS's 55Hz tone method
+                    BK4819_SetCTCSSFrequency(550);
+                    BK4819_SetTailDetection(550);    // the factory's 55 Hz tone method
 
                     InterruptMask = BK4819_REG_3F_CxCSS_TAIL | BK4819_REG_3F_SQUELCH_FOUND | BK4819_REG_3F_SQUELCH_LOST;
                     break;
 
                 case CODE_TYPE_CONTINUOUS_TONE:
                     BK4819_SetCTCSSFrequency(CTCSS_Options[Code]);
-
-                    //#ifndef ENABLE_CTCSS_TAIL_PHASE_SHIFT
-                    //    BK4819_SetTailDetection(550);       // QS's 55Hz tone method
-                    //#else
-                    //  BK4819_SetTailDetection(CTCSS_Options[Code]);
-                    //#endif
 
                     InterruptMask = 0
                         | BK4819_REG_3F_CxCSS_TAIL
@@ -828,7 +773,6 @@ void RADIO_SetTxParameters(void)
         case BK4819_FILTER_BW_WIDE:
         case BK4819_FILTER_BW_NARROW:
         case BK4819_FILTER_BW_NARROWER:
-//              BK4819_SetFilterBandwidth(Bandwidth, gCurrentVfo->Modulation == MODULATION_AM && gSetting_AM_fix);
                 BK4819_SetFilterBandwidth(Bandwidth, true);
             break;
     }
@@ -883,7 +827,6 @@ void RADIO_SetModulation(ModulationMode_t modulation)
         case MODULATION_USB:
             mod = BK4819_AF_BASEBAND2;
             break;
-
     }
 
     BK4819_SetAF(mod);
@@ -929,7 +872,6 @@ void RADIO_SetVfoState(VfoState_t State)
         VfoState[0] = VFO_STATE_VOLTAGE_HIGH;
         VfoState[1] = VFO_STATE_TX_DISABLE;
     } else {
-        // 1of11
         const unsigned int vfo = (gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF) ? gEeprom.RX_VFO : gEeprom.TX_VFO;
         VfoState[vfo] = State;
     }
@@ -1000,9 +942,7 @@ void RADIO_PrepareTX(void)
     gTxTimerCountdown_500ms = 0;            // no timeout
 
     {
-
         gTxTimerCountdown_500ms = ((gEeprom.TX_TIMEOUT_TIMER + 1) * 5) * 2;
-
 
         gTxTimerCountdownAlert_500ms = gTxTimerCountdown_500ms;
     }
@@ -1010,10 +950,9 @@ void RADIO_PrepareTX(void)
     gTxTimeoutReached    = false;
 
     gTxTimeoutReachedAlert = false;
-    
+
     gFlagEndTransmission = false;
     gRTTECountdown_10ms  = 0;
-
 }
 
 void RADIO_SendCssTail(void)
@@ -1040,15 +979,4 @@ void RADIO_SendEndOfTransmission(void)
     if(gEeprom.TAIL_TONE_ELIMINATION)
         RADIO_SendCssTail();
     RADIO_SetupRegisters(false);
-}
-
-void RADIO_PrepareCssTX(void)
-{
-    RADIO_PrepareTX();
-
-    SYSTEM_DelayMs(200);
-
-    if(gEeprom.TAIL_TONE_ELIMINATION)
-        RADIO_SendCssTail();
-    RADIO_SetupRegisters(true);
 }

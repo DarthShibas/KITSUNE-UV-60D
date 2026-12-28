@@ -16,16 +16,9 @@
 
 #include "app/chFrScanner.h"
     #include "app/fm.h"
-#include "app/scanner.h"
-#include "audio.h"
 #include "functions.h"
-#include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
-
-#include "driver/backlight.h"
-#include "bsp/dp32g030/gpio.h"
-#include "driver/gpio.h"
 
 #define DECREMENT(cnt) \
     do {               \
@@ -48,15 +41,15 @@ void SystickHandler(void);
 void SystickHandler(void)
 {
     gGlobalSysTickCounter++;
-    
+
     gNextTimeslice = true;
 
     if ((gGlobalSysTickCounter % 50) == 0) {
         gNextTimeslice_500ms = true;
 
-        DECREMENT_AND_TRIGGER(gTxTimerCountdownAlert_500ms - ALERT_TOT * 2, gTxTimeoutReachedAlert);
+        DECREMENT_AND_TRIGGER(gTxTimerCountdownAlert_500ms - 10 * 2, gTxTimeoutReachedAlert);
             DECREMENT(gRxTimerCountdown_500ms);
-        
+
         DECREMENT_AND_TRIGGER(gTxTimerCountdown_500ms, gTxTimeoutReached);
         DECREMENT(gSerialConfigCountDown_500ms);
     }

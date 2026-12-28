@@ -17,15 +17,10 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <stdio.h>     // NULL
 
     #include "am_fix.h"
-
-#include "audio.h"
 #include "board.h"
 #include "misc.h"
-#include "radio.h"
-#include "settings.h"
 #include "version.h"
 
         #include "app/action.h"
@@ -35,29 +30,15 @@
 
 #include "app/app.h"
 #include "app/dtmf.h"
-#include "bsp/dp32g030/gpio.h"
 #include "bsp/dp32g030/syscon.h"
-
-#include "driver/backlight.h"
 #include "driver/bk4819.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
 #include "driver/systick.h"
-#include "driver/eeprom.h"
     #include "driver/uart.h"
-
-#include "helper/battery.h"
 #include "helper/boot.h"
 
 #include "ui/welcome.h"
 #include "ui/menu.h"
-void _putchar(__attribute__((unused)) char c)
-{
-
-    UART_Send((uint8_t *)&c, 1);
-
-}
-
 void Main(void)
 {
     // Enable clock gating of blocks we need
@@ -80,9 +61,6 @@ void Main(void)
 
     UART_Init();
     UART_Send(UART_Version, strlen(UART_Version));
-
-    // Not implementing authentic device checks
-
     memset(gDTMF_String, '-', sizeof(gDTMF_String));
     gDTMF_String[sizeof(gDTMF_String) - 1] = 0;
 
@@ -119,7 +97,6 @@ void Main(void)
 
     if (BootMode == BOOT_MODE_F_LOCK)
     {
-
         gF_LOCK = true;            // flag to say include the hidden menu items
             gEeprom.KEY_LOCK = 0;
             SETTINGS_SaveSettings();
@@ -188,44 +165,6 @@ void Main(void)
         RADIO_ConfigureNOAA();
     }
 
-    /*
-    if(gEeprom.CURRENT_STATE == 2 || gEeprom.CURRENT_STATE == 5)
-    {
-            gScanRangeStart = gScanRangeStart ? 0 : gTxVfo->pRX->Frequency;
-            gScanRangeStop = gEeprom.VfoInfo[!gEeprom.TX_VFO].freq_config_RX.Frequency;
-            if(gScanRangeStart > gScanRangeStop)
-            {
-                SWAP(gScanRangeStart, gScanRangeStop);
-            }
-    }
-    switch (gEeprom.CURRENT_STATE) {
-        case 1:
-            gEeprom.SCAN_LIST_DEFAULT = gEeprom.CURRENT_LIST;
-            CHFRSCANNER_Start(true, SCAN_FWD);
-            break;
-
-        case 2:
-            CHFRSCANNER_Start(true, SCAN_FWD);
-            break;
-
-        case 3:
-            ACTION_FM();
-            GUI_SelectNextDisplay(gRequestDisplayScreen);
-            break;
-
-        case 4:
-            APP_RunSpectrum();
-            break;
-        case 5:
-            APP_RunSpectrum();
-            break;
-
-        default:
-            // No action for CURRENT_STATE == 0 or other unexpected values
-            break;
-    }
-    */
-
         if (gEeprom.CURRENT_STATE == 2 || gEeprom.CURRENT_STATE == 5) {
             gScanRangeStart = gScanRangeStart ? 0 : gTxVfo->pRX->Frequency;
             gScanRangeStop = gEeprom.VfoInfo[!gEeprom.TX_VFO].freq_config_RX.Frequency;
@@ -248,12 +187,11 @@ void Main(void)
         else if (gEeprom.CURRENT_STATE == 4 || gEeprom.CURRENT_STATE == 5) {
             APP_RunSpectrum();
         }
-        
+
     while (true) {
         APP_Update();
 
         if (gNextTimeslice) {
-
             APP_TimeSlice10ms();
 
             if (gNextTimeslice_500ms) {

@@ -20,24 +20,16 @@
     #include "ARMCM0.h"
     #include "app/fm.h"
 #include "app/uart.h"
-#include "board.h"
 #include "bsp/dp32g030/dma.h"
-#include "bsp/dp32g030/gpio.h"
-#include "driver/aes.h"
-#include "driver/backlight.h"
 #include "driver/bk4819.h"
 #include "driver/crc.h"
 #include "driver/eeprom.h"
-#include "driver/gpio.h"
 #include "driver/uart.h"
-#include "functions.h"
 #include "misc.h"
 #include "settings.h"
-#include "ui/ui.h"
 #include "ui/welcome.h"
 #include "version.h"
 
-#define UNUSED(x) (void)(x)
 
 #define DMA_INDEX(x, y) (((x) + (y)) % sizeof(UART_DMA_Buffer))
 
@@ -226,7 +218,7 @@ static void CMD_0514(const uint8_t *pBuffer)
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
-    
+
     Link();
 
     SendVersion();
@@ -275,7 +267,7 @@ static void CMD_051D(const uint8_t *pBuffer)
         return;
 
     gSerialConfigCountDown_500ms = 12; // 6 sec
-    
+
     bReloadEeprom = false;
 
         gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
@@ -397,7 +389,7 @@ bool UART_IsCommandAvailable(void)
         for (i = 0; i < (Size + 2u); i++)
             UART_Command.Buffer[i] ^= Obfuscation[i % 16];
     }
-    
+
     CRC = UART_Command.Buffer[Size] | (UART_Command.Buffer[Size + 1] << 8);
 
     return (CRC_Calculate(UART_Command.Buffer, Size) != CRC) ? false : true;
@@ -410,25 +402,23 @@ void UART_HandleCommand(void)
         case 0x0514:
             CMD_0514(UART_Command.Buffer);
             break;
-    
+
         case 0x051B:
             CMD_051B(UART_Command.Buffer);
             break;
-    
+
         case 0x051D:
             CMD_051D(UART_Command.Buffer);
             break;
-    
+
         case 0x051F:    // Not implementing non-authentic command
             break;
-    
+
         case 0x0521:    // Not implementing non-authentic command
             break;
 
-    
         case 0x05DD: // reset
                 NVIC_SystemReset();
             break;
-            
     }
 }

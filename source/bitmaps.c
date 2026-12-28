@@ -79,12 +79,6 @@ const uint8_t gFontXB[2][6] =
     {0x00, 0x7f, 0x49, 0x49, 0x49, 0x36},
 };
 
-const uint8_t gFontMO[2][6] =
-{   // "MO"
-    {0x00, 0x7f, 0x2, 0x1c, 0x2, 0x7f},
-    {0x00, 0x3e, 0x41, 0x41, 0x41, 0x3e},
-};
-
 const uint8_t gFontDWR[3][6] =
 {   // "DWR"
 
@@ -125,19 +119,6 @@ const uint8_t BITMAP_BatteryLevel1[17] =
     0b01000001,
     0b01000001,
     0b01111111
-};
-
-const uint8_t BITMAP_USB_C[9] =
-{
-    0b00000000,
-    0b00011100,
-    0b00100111,
-    0b01000100,
-    0b01000100,
-    0b01000100,
-    0b01000100,
-    0b00100111,
-    0b00011100
 };
 
     const uint8_t gFontVox[2][6] =
@@ -291,31 +272,6 @@ const uint8_t BITMAP_ScanListAll[19] =
     0b01111111
 };
 
-/*
-const uint8_t BITMAP_Ready[7] =
-{
-    0b00001000,
-    0b00010000,
-    0b00100000,
-    0b00010000,
-    0b00001000,
-    0b00000100,
-    0b00000010,
-};
-
-const uint8_t BITMAP_NotReady[7] =
-{
-    0b00000000,
-    0b01000010,
-    0b00100100,
-    0b00011000,
-    0b00100100,
-    0b01000010,
-    0b00000000,
-};
-*/
-
-
 const uint8_t BITMAP_NOAA[12] =
 {	// "WX"
     0b00000000,
@@ -331,4 +287,3 @@ const uint8_t BITMAP_NOAA[12] =
     0b00010100,
     0b01100011
 };
-

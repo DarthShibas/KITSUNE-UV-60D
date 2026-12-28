@@ -20,14 +20,10 @@
 #include "driver/eeprom.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
-#include "helper/battery.h"
 #include "settings.h"
 #include "misc.h"
 #include "ui/helper.h"
 #include "ui/welcome.h"
-#include "ui/status.h"
-#include "version.h"
-#include "bitmaps.h"
 
 void UI_DisplayReleaseKeys(void)
 {
@@ -64,7 +60,7 @@ void UI_DisplayWelcome(void)
         for (unsigned int i = 0; i < 5; i++)
             memcpy(gFrameBuffer[i] + 2, shiba[i], 40);
         UI_PrintString("KITSUNE", 46, 127, 0, 9);
-        UI_PrintStringSmallBold(VERSION_STRING_2, 46, 127, 2);
+        UI_PrintStringSmallBold(VERSION_STRING, 46, 127, 2);
         if (mode != POWER_ON_DISPLAY_MODE_MESSAGE) {
             sprintf(s, "%u.%02uV %u%%", gBatteryVoltageAverage / 100, gBatteryVoltageAverage % 100,
                     BATTERY_VoltsToPercent(gBatteryVoltageAverage));

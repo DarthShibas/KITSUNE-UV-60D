@@ -56,11 +56,11 @@ extern const uint8_t         gSubMenu_SIDEFUNCTIONS_size;
 extern const t_sidefunction gSubMenu_SIDEFUNCTIONS[];
 
 extern bool              gIsInSubMenu;
-                         
+
 extern uint8_t           gMenuCursor;
 
 extern int32_t           gSubMenuSelection;
-                         
+
 extern char              edit_original[17];
 extern char              edit[17];
 extern int               edit_index;

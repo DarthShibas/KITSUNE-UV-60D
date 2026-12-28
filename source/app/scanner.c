@@ -13,17 +13,12 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include "app/app.h"
-#include "app/dtmf.h"
 #include "app/generic.h"
 #include "app/menu.h"
 #include "app/scanner.h"
 #include "audio.h"
 #include "driver/bk4819.h"
-#include "frequencies.h"
 #include "misc.h"
-#include "radio.h"
 #include "settings.h"
 #include "ui/inputbox.h"
 #include "ui/ui.h"
@@ -103,26 +98,9 @@ static void SCANNER_Key_MENU(bool bKeyPressed, bool bKeyHeld)
     if (bKeyHeld || !bKeyPressed) // ignore long press or release button events
         return;
 
-    /*
-    if (gScanCssState == SCAN_CSS_STATE_OFF && !gScanSingleFrequency) {
-        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-        return;
-    }
-
-    if (gScanCssState == SCAN_CSS_STATE_SCANNING && gScanSingleFrequency) {
-        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-        return;
-    }
-
-    if (gScanCssState == SCAN_CSS_STATE_FAILED) {
-        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-        return;
-    }
-    */
-
-    if (gScanCssState == SCAN_CSS_STATE_FAILED ||  
-        (!gScanSingleFrequency && gScanCssState == SCAN_CSS_STATE_OFF) ||  
-        (gScanSingleFrequency && gScanCssState == SCAN_CSS_STATE_SCANNING))  
+    if (gScanCssState == SCAN_CSS_STATE_FAILED ||
+        (!gScanSingleFrequency && gScanCssState == SCAN_CSS_STATE_OFF) ||
+        (gScanSingleFrequency && gScanCssState == SCAN_CSS_STATE_SCANNING))
     {
         gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
         return;
@@ -161,7 +139,7 @@ static void SCANNER_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
             gScanCssState         = SCAN_CSS_STATE_FOUND;
             gRequestDisplayScreen = DISPLAY_SCANNER;
-            
+
             gUpdateStatus = true;
             break;
 
@@ -404,7 +382,6 @@ void SCANNER_TimeSlice10ms(void)
             }
 
             gScanDelay_10ms = scan_delay_10ms;
-            //gScanDelay_10ms = 1;   // 10ms
             break;
         }
         case SCAN_CSS_STATE_SCANNING: {
@@ -465,7 +442,6 @@ void SCANNER_TimeSlice10ms(void)
             gCssBackgroundScan = false;
             break;
     }
-
 }
 
 void SCANNER_TimeSlice500ms(void)

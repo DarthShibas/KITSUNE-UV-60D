@@ -2,6 +2,9 @@
 
 Newest first. What the current version does as a whole is on the [front page](README.md).
 
+**December 27, 2026:** the source was cleaned up: about 3,000 lines that nothing used are gone. The firmware file is still the same one, so there
+is nothing to install.
+
 ## v2.19
 
 - **EXIT leaves the weather channels.** EXIT and the weather button both go back to the channel or VFO from before. Up to v2.18 the button always

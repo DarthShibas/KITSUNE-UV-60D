@@ -161,4 +161,3 @@ int I2C_WriteBuffer(const void *pBuffer, uint8_t Size)
 
     return 0;
 }
-

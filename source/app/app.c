@@ -13,18 +13,13 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include <assert.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "am_fix.h"
 #include "app/action.h"
 
 #include "app/app.h"
 #include "app/chFrScanner.h"
-#include "app/dtmf.h"
-    #include "app/flashlight.h"
     #include "app/fm.h"
 #include "app/generic.h"
 #include "app/main.h"
@@ -32,27 +27,13 @@
 #include "app/scanner.h"
     #include "app/uart.h"
 #include "ARMCM0.h"
-#include "audio.h"
 #include "board.h"
-#include "bsp/dp32g030/gpio.h"
     #include "bsp/dp32g030/pwmplus.h"
-#include "driver/backlight.h"
     #include "driver/bk1080.h"
 #include "driver/bk4819.h"
-#include "driver/gpio.h"
-#include "driver/keyboard.h"
 #include "driver/st7565.h"
-#include "driver/system.h"
 #include "dtmf.h"
-#include "external/printf/printf.h"
-#include "frequencies.h"
-#include "functions.h"
-#include "helper/battery.h"
 #include "misc.h"
-#include "radio.h"
-#include "settings.h"
-
-#include "ui/battery.h"
 #include "ui/inputbox.h"
 #include "ui/main.h"
 #include "ui/menu.h"
@@ -71,7 +52,6 @@ void (*ProcessKeysFunctions[])(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld) 
     [DISPLAY_SCANNER] = &SCANNER_ProcessKeys,
 
     [DISPLAY_FM] = &FM_ProcessKeys,
-
 };
 
 static_assert(ARRAY_SIZE(ProcessKeysFunctions) == DISPLAY_N_ELEM);
@@ -97,7 +77,6 @@ static void CheckForIncoming(void)
             if (gCurrentFunction != FUNCTION_INCOMING)
             {
                 FUNCTION_Select(FUNCTION_INCOMING);
-                //gUpdateDisplay = true;
             }
 
             return;
@@ -110,7 +89,6 @@ static void CheckForIncoming(void)
             if (gCurrentFunction != FUNCTION_INCOMING)
             {
                 FUNCTION_Select(FUNCTION_INCOMING);
-                //gUpdateDisplay = true;
             }
             return;
         }
@@ -129,7 +107,6 @@ static void CheckForIncoming(void)
             if (gCurrentFunction != FUNCTION_INCOMING)
             {
                 FUNCTION_Select(FUNCTION_INCOMING);
-                //gUpdateDisplay = true;
             }
             return;
         }
@@ -143,7 +120,6 @@ static void CheckForIncoming(void)
     if (gCurrentFunction != FUNCTION_INCOMING)
     {
         FUNCTION_Select(FUNCTION_INCOMING);
-        //gUpdateDisplay = true;
     }
 }
 
@@ -321,24 +297,6 @@ Skip:
 
             if (gScanStateDir != SCAN_OFF)
             {
-
-                /*
-                switch (gEeprom.SCAN_RESUME_MODE)
-                {
-                    case SCAN_RESUME_TO:
-                        break;
-
-                    case SCAN_RESUME_CO:
-                        gScanPauseDelayIn_10ms = scan_pause_delay_in_7_10ms;
-                        gScheduleScanListen    = false;
-                        break;
-
-                    case SCAN_RESUME_SE:
-                        CHFRSCANNER_Stop();
-                        break;
-                }
-                */
-
                 if(gEeprom.SCAN_RESUME_MODE < 81)
                 {
                     if(gEeprom.SCAN_RESUME_MODE == 0)
@@ -351,42 +309,6 @@ Skip:
                         gScheduleScanListen    = false;
                     }
                 }
-
-                /*
-                if(gEeprom.SCAN_RESUME_MODE < 2)
-                {
-                    gScanPauseDelayIn_10ms = scan_pause_delay_in_6_10ms + (scan_pause_delay_in_6_10ms * 24 * gEeprom.SCAN_RESUME_MODE);
-                    gScheduleScanListen    = false;
-
-                }
-                else if(gEeprom.SCAN_RESUME_MODE == 2)
-                {
-                    CHFRSCANNER_Stop();
-                }
-                */
-
-                /*
-                switch (gEeprom.SCAN_RESUME_MODE)
-                {
-                    case 0:
-                        gScanPauseDelayIn_10ms = scan_pause_delay_in_6_10ms;
-                        gScheduleScanListen    = false;
-                        break;
-
-                    case 1:
-                        gScanPauseDelayIn_10ms = scan_pause_delay_in_2_10ms * 5;
-                        gScheduleScanListen    = false;
-                        break;
-
-                    case 26:
-                        CHFRSCANNER_Stop();
-                        break;
-
-                    //default:
-                    //    gScanPauseDelayIn_10ms = scan_pause_delay_in_5_10ms * (gEeprom.SCAN_RESUME_MODE - 1) * 5;
-                    //    break;
-                }
-                */
             }
 
             break;
@@ -436,10 +358,6 @@ void APP_StartListening(FUNCTION_Type_t function)
 
     if (gFmRadioMode)
         BK1080_Init0();
-
-    // clear the other vfo's rssi level (to hide the antenna symbol)
-    gVFO_RSSI_bar_level[!vfo] = 0;
-
     AUDIO_AudioPathOn();
     gEnableSpeaker = true;
 
@@ -488,7 +406,7 @@ void APP_StartListening(FUNCTION_Type_t function)
 
     if (function == FUNCTION_MONITOR || gFmRadioMode)
     {   // squelch is disabled
-        if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+        if (gScreenToDisplay != DISPLAY_MENU)     // don't close the menu
             GUI_SelectNextDisplay(DISPLAY_MAIN);
     }
     else
@@ -590,9 +508,6 @@ static void CheckRadioInterrupts(void)
         // 1 = 120deg phase shift
         // 2 = 180deg phase shift
         // 3 = 240deg phase shift
-//      const uint8_t ctcss_shift = BK4819_GetCTCShift();
-//      if (ctcss_shift > 0)
-//          g_CTCSS_Lost = true;
 
         if (interrupts.cssTailFound)
             g_CxCSS_TAIL_Found = true;
@@ -647,7 +562,6 @@ static void CheckRadioInterrupts(void)
             g_SquelchLost = false;
             BK4819_ToggleGpioOut(BK4819_GPIO6_PIN2_GREEN, false);
         }
-
     }
 }
 
@@ -666,7 +580,6 @@ void APP_EndTransmission(void)
 
 static void HandleVox(void)
 {
-
     if (gVoxResumeCountdown == 0) {
         if (gVoxPauseCountdown)
             return;
@@ -693,14 +606,12 @@ static void HandleVox(void)
 
         if (gCurrentFunction == FUNCTION_TRANSMIT && !gPttIsPressed && !gVOX_NoiseDetected) {
             if (gFlagEndTransmission) {
-                //if (gCurrentFunction != FUNCTION_FOREGROUND)
                     FUNCTION_Select(FUNCTION_FOREGROUND);
             }
             else {
                 APP_EndTransmission();
 
                 if (gEeprom.REPEATER_TAIL_TONE_ELIMINATION == 0) {
-                    //if (gCurrentFunction != FUNCTION_FOREGROUND)
                         FUNCTION_Select(FUNCTION_FOREGROUND);
                 }
                 else
@@ -729,7 +640,6 @@ static void HandleVox(void)
 
 void APP_Update(void)
 {
-
     if (gCurrentFunction == FUNCTION_TRANSMIT && (gTxTimeoutReachedAlert || SerialConfigInProgress()))
     {
         if(gSetting_set_tot >= 2)
@@ -744,12 +654,10 @@ void APP_Update(void)
             {
                 if (gBlinkCounter == 0)
                 {
-                    //BACKLIGHT_TurnOn();
                     BACKLIGHT_SetBrightness(gEeprom.BACKLIGHT_MAX);
                 }
                 else if(gBlinkCounter == 15000)
                 {
-                    //BACKLIGHT_TurnOff();
                     BACKLIGHT_SetBrightness(gEeprom.BACKLIGHT_MIN);
                 }
             }
@@ -758,8 +666,8 @@ void APP_Update(void)
         gBlinkCounter++;
 
         if(
-            (gSetting_set_tot == 3 && gEeprom.BACKLIGHT_TIME != 0 && gBlinkCounter > 74000) || 
-            (gSetting_set_tot == 3 && gEeprom.BACKLIGHT_TIME == 0 && gBlinkCounter > 79000) || 
+            (gSetting_set_tot == 3 && gEeprom.BACKLIGHT_TIME != 0 && gBlinkCounter > 74000) ||
+            (gSetting_set_tot == 3 && gEeprom.BACKLIGHT_TIME == 0 && gBlinkCounter > 79000) ||
             (gSetting_set_tot != 3 && gBlinkCounter > 76000)
             ) // try to calibrate 10 times
         {
@@ -780,7 +688,6 @@ void APP_Update(void)
 
         if(gBacklightCountdown_500ms > 0 || gEeprom.BACKLIGHT_TIME == 61)
         {
-            //BACKLIGHT_TurnOn();
             BACKLIGHT_SetBrightness(gEeprom.BACKLIGHT_MAX);
         }
 
@@ -799,8 +706,6 @@ void APP_Update(void)
                 gPttIsPressed = false;
                 gPttOnePushCounter = 0;
                 gPttWasReleased = true;
-                //if (gKeyReading1 != KEY_INVALID)
-                //  gPttWasReleased = true;
             }
             ST7565_ContrastAndInv();
         }
@@ -820,8 +725,7 @@ void APP_Update(void)
     if (gCurrentFunction != FUNCTION_TRANSMIT)
         HandleFunction();
 
-//  if (gFmRadioCountdown_500ms > 0)
-    if (gFmRadioMode && gFmRadioCountdown_500ms > 0)    // 1of11
+    if (gFmRadioMode && gFmRadioCountdown_500ms > 0)
         return;
 
     if (!SCANNER_IsScanning() && gScanStateDir != SCAN_OFF && gScheduleScanListen && !gPttIsPressed)
@@ -928,9 +832,6 @@ void APP_Update(void)
             BK4819_DisableVox();
             BK4819_Sleep();
             BK4819_ToggleGpioOut(BK4819_GPIO0_PIN28_RX_ENABLE, false);
-
-            // Authentic device checked removed
-
         }
         else {
             // toggle between the two VFO's
@@ -946,7 +847,6 @@ void APP_Update(void)
 // called every 10ms
 static void CheckKeys(void)
 {
-
 // -------------------- PTT ------------------------
     if (gSetting_set_ptt_session)
     {
@@ -962,7 +862,7 @@ static void CheckKeys(void)
             }
         }
         else if ((GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) || SerialConfigInProgress()) && gPttOnePushCounter == 1)
-        {   
+        {
             // PTT released or serial comms config in progress
             if (++gPttDebounceCounter >= 3 || SerialConfigInProgress())     // 30ms
             {   // stop transmitting
@@ -970,7 +870,7 @@ static void CheckKeys(void)
             }
         }
         else if (!GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) && !SerialConfigInProgress() && gPttOnePushCounter == 2)
-        {   // PTT pressed again            
+        {   // PTT pressed again
             if (++gPttDebounceCounter >= 3 || SerialConfigInProgress())     // 30ms
             {   // stop transmitting
                 gPttOnePushCounter = 3;
@@ -990,8 +890,6 @@ static void CheckKeys(void)
         }
         else
             gPttDebounceCounter = 0;
-
-        //gDebug = gPttOnePushCounter;
     }
     else
     {
@@ -1022,7 +920,7 @@ static void CheckKeys(void)
             }
         }
         else
-            gPttDebounceCounter = 0;        
+            gPttDebounceCounter = 0;
     }
 
 // --------------------- OTHER KEYS ----------------------------
@@ -1035,7 +933,6 @@ static void CheckKeys(void)
 
     if (gKeyReading0 != Key) // new key pressed
     {
-
         if (gKeyReading0 != KEY_INVALID && Key != KEY_INVALID)
             ProcessKey(gKeyReading1, false, gKeyBeingHeld);  // key pressed without releasing previous key
 
@@ -1147,9 +1044,7 @@ void APP_TimeSlice10ms(void)
         UI_DisplayStatus();
     }
 
-    // Skipping authentic device checks
-
-    if (gFmRadioMode && gFmRadioCountdown_500ms > 0)   // 1of11
+    if (gFmRadioMode && gFmRadioCountdown_500ms > 0)
         return;
 
     if (gVoxResumeCountdown > 0)
@@ -1162,7 +1057,6 @@ void APP_TimeSlice10ms(void)
         // repeater tail tone elimination
         if (gRTTECountdown_10ms > 0) {
             if (--gRTTECountdown_10ms == 0) {
-                //if (gCurrentFunction != FUNCTION_FOREGROUND)
                     FUNCTION_Select(FUNCTION_FOREGROUND);
 
                 gUpdateStatus  = true;
@@ -1172,7 +1066,7 @@ void APP_TimeSlice10ms(void)
     }
 
     if (gFmRadioMode && gFM_RestoreCountdown_10ms > 0) {
-        if (--gFM_RestoreCountdown_10ms == 0) { 
+        if (--gFM_RestoreCountdown_10ms == 0) {
             FM_Start(); // switch back to FM radio mode
             GUI_SelectNextDisplay(DISPLAY_FM);
         }
@@ -1221,7 +1115,6 @@ void APP_TimeSlice500ms(void)
     {
         if (--gKeyInputCountdown == 0)
         {
-
             if (IS_MR_CHANNEL(gTxVfo->CHANNEL_SAVE) && (gInputBoxIndex == 1 || gInputBoxIndex == 2))
             {
                 channelMoveSwitch();
@@ -1241,14 +1134,12 @@ void APP_TimeSlice500ms(void)
         if (--gMenuCountdown == 0)
             exit_menu = (gScreenToDisplay == DISPLAY_MENU); // exit menu mode
 
-    // Skipped authentic device check
-
     if (gFmRadioMode && gScreenToDisplay == DISPLAY_FM && gFM_ScanState == FM_SCAN_OFF)
         gUpdateDisplay = true;	// its signal bars
     if (gFmRadioCountdown_500ms > 0)
     {
         gFmRadioCountdown_500ms--;
-        if (gFmRadioMode)           // 1of11
+        if (gFmRadioMode)
             return;
     }
 
@@ -1262,7 +1153,6 @@ void APP_TimeSlice500ms(void)
     }
 
     if (gSleepModeCountdown_500ms == gSetting_set_off * 120 && gWakeUp) {
-        //ST7565_Init();
         ST7565_FixInterfGlitch();
         BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, false);
         gPowerSave_10ms = gEeprom.BATTERY_SAVE * 10;
@@ -1318,11 +1208,8 @@ void APP_TimeSlice500ms(void)
 
     gBatteryCheckCounter++;
 
-    // Skipped authentic device check
-
     if (gCurrentFunction != FUNCTION_TRANSMIT)
     {
-
         if ((gBatteryCheckCounter & 1) == 0)
         {
             BOARD_ADC_GetBatteryInfo(&gBatteryCurrentVoltage, &gBatteryCurrent);
@@ -1360,23 +1247,12 @@ void APP_TimeSlice500ms(void)
             if (gInputBoxIndex > 0 || gDTMF_InputMode) {
                 AUDIO_PlayBeep(BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL);
             }
-/*
-            if (SCANNER_IsScanning()) {
-                BK4819_StopScan();
-
-                RADIO_ConfigureChannel(0, VFO_CONFIGURE_RELOAD);
-                RADIO_ConfigureChannel(1, VFO_CONFIGURE_RELOAD);
-
-                RADIO_SetupRegisters(true);
-            }
-*/
             DTMF_clear_input_box();
 
             gWasFKeyPressed  = false;
             gInputBoxIndex   = 0;
 
             gAskToSave       = false;
-            gAskToDelete     = false;
 
             gUpdateStatus    = true;
             gUpdateDisplay   = true;
@@ -1411,7 +1287,6 @@ void APP_TimeSlice500ms(void)
     BATTERY_TimeSlice500ms();
     SCANNER_TimeSlice500ms();
     UI_MAIN_TimeSlice500ms();
-
 }
 
 static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
@@ -1494,9 +1369,8 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             gScanRangeStart = 0;
         }
 
-        if (gScreenToDisplay == DISPLAY_MENU)       // 1of11
+        if (gScreenToDisplay == DISPLAY_MENU)
             gMenuCountdown = MENU_Time();
-
     }
 
     bool lowBatPopup = gLowBattery && !gLowBatteryConfirmed &&  gScreenToDisplay == DISPLAY_MAIN;
@@ -1544,7 +1418,6 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     }
 
     if (Key <= KEY_9 || Key == KEY_F) {
-        //if (gScanStateDir != SCAN_OFF || gCssBackgroundScan) { // FREQ/CTCSS/DCS scanning
         if (gCssBackgroundScan) { // FREQ/CTCSS/DCS scanning
             if (bKeyPressed && !bKeyHeld)
                 AUDIO_PlayBeep(BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL);
@@ -1571,7 +1444,7 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         }
     }
 
-    if (gWasFKeyPressed && (Key == KEY_PTT || Key == KEY_EXIT)) { 
+    if (gWasFKeyPressed && (Key == KEY_PTT || Key == KEY_EXIT)) {
         // cancel the F-key
         gWasFKeyPressed = false;
         gUpdateStatus   = true;
@@ -1724,13 +1597,10 @@ Skip:
 
         RADIO_SetupRegisters(true);
 
-        gVFO_RSSI_bar_level[0]      = 0;
-        gVFO_RSSI_bar_level[1]      = 0;
-
         gFlagReconfigureVfos        = false;
 
         if (gMonitor)
-            ACTION_Monitor();   // 1of11
+            ACTION_Monitor();
     }
 
     if (gFlagRefreshSetting) {

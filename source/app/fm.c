@@ -20,10 +20,8 @@
 #include "app/fm.h"
 #include "app/generic.h"
 #include "audio.h"
-#include "bsp/dp32g030/gpio.h"
 #include "driver/bk1080.h"
 #include "driver/eeprom.h"
-#include "driver/gpio.h"
 #include "external/printf/printf.h"
 #include "functions.h"
 #include "misc.h"
@@ -223,7 +221,6 @@ int FM_CheckFrequencyLock(uint16_t Frequency, uint16_t LowerLimit)
         return ret;
     }
 
-    //if (Deviation > -281 && Deviation < 280)
     if (Deviation >= 280 && Deviation <= 3815) {
         BK1080_FrequencyDeviation = Deviation;
         BK1080_BaseFrequency      = Frequency;
@@ -413,4 +410,3 @@ void FM_Start(void)
         gEeprom.CURRENT_STATE = 3;
         SETTINGS_WriteCurrentState();
 }
-

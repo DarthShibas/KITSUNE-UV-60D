@@ -13,13 +13,10 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include <stddef.h>
 #include <string.h>
 
 #include "bitmaps.h"
 #include "driver/st7565.h"
-#include "functions.h"
 #include "ui/battery.h"
 #include "../misc.h"
 

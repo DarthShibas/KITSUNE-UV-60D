@@ -15,22 +15,13 @@
  */
 
 #include <string.h>
-#include <stdio.h>   // NULL
-
-#include "app/chFrScanner.h"
-    #include "app/fm.h"
 #include "app/scanner.h"
-#include "bsp/dp32g030/gpio.h"
 #include "audio.h"
 #include "driver/bk4819.h"
-#include "driver/eeprom.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
 #include "dtmf.h"
-#include "external/printf/printf.h"
 #include "misc.h"
 #include "settings.h"
-#include "ui/ui.h"
 
 char              gDTMF_String[15];
 
@@ -44,28 +35,6 @@ DTMF_ReplyState_t gDTMF_ReplyState;
 void DTMF_SendEndOfTransmission(void)
 {
     BK4819_ExitDTMF_TX(true);
-}
-
-bool DTMF_ValidateCodes(char *pCode, const unsigned int size)
-{
-    unsigned int i;
-
-    if (pCode[0] == 0xFF || pCode[0] == 0)
-        return false;
-
-    for (i = 0; i < size; i++)
-    {
-        if (pCode[i] == 0xFF || pCode[i] == 0)
-        {
-            pCode[i] = 0;
-            break;
-        }
-
-        if ((pCode[i] < '0' || pCode[i] > '9') && (pCode[i] < 'A' || pCode[i] > 'D') && pCode[i] != '*' && pCode[i] != '#')
-            return false;
-    }
-
-    return true;
 }
 
 char DTMF_GetCharacter(const unsigned int code)

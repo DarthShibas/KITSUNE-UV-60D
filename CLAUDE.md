@@ -1,6 +1,6 @@
 # KITSUNE for the KSUN UV60D (Quansheng UV-K5): how to work here
 
-- The version is in `build.sh` (twice), `source/Makefile` and `NOTICE.txt`. [KITSUNE.md](KITSUNE.md) lists what differs from F4HWN's firmware
+- The version is in `build.sh` (once) and `NOTICE.txt`. [KITSUNE.md](KITSUNE.md) lists what differs from F4HWN's firmware
 - Build: `build.sh`. The program space is almost full: look at the size first
 - Test: the scripts in `emulator/`
 

@@ -16,15 +16,12 @@
  */
 
 #include <string.h>
-
-#include "app/dtmf.h"
     #include "app/fm.h"
 #include "driver/bk1080.h"
 #include "driver/bk4819.h"
 #include "driver/eeprom.h"
 #include "misc.h"
 #include "settings.h"
-#include "ui/menu.h"
 
 EEPROM_Config_t gEeprom = { 0 };
 
@@ -167,16 +164,14 @@ void SETTINGS_InitEEPROM(void)
             uint8_t  selChn;
             uint8_t  isMrMode:1;
             uint8_t  band:2;
-            //uint8_t  space:2;
         } __attribute__((packed)) fmCfg;
         EEPROM_ReadBuffer(0x0E88, &fmCfg, 4);
 
         gEeprom.FM_Band = 0;	// always 87.5 to 108 MHz
-        //gEeprom.FM_Space = fmCfg.space;
-        gEeprom.FM_SelectedFrequency = 
-            (fmCfg.selFreq >= BK1080_GetFreqLoLimit(gEeprom.FM_Band) && fmCfg.selFreq <= BK1080_GetFreqHiLimit(gEeprom.FM_Band)) ? 
+        gEeprom.FM_SelectedFrequency =
+            (fmCfg.selFreq >= BK1080_GetFreqLoLimit(gEeprom.FM_Band) && fmCfg.selFreq <= BK1080_GetFreqHiLimit(gEeprom.FM_Band)) ?
                 fmCfg.selFreq : BK1080_GetFreqLoLimit(gEeprom.FM_Band);
-            
+
         gEeprom.FM_SelectedChannel = fmCfg.selChn;
         gEeprom.FM_IsMrMode        = fmCfg.isMrMode;
     }
@@ -246,9 +241,7 @@ void SETTINGS_InitEEPROM(void)
     EEPROM_ReadBuffer(0x0F40, Data, 8);
     gSetting_F_LOCK            = (Data[0] < F_LOCK_LEN) ? Data[0] : F_LOCK_DEF;
     gSetting_350EN             = (Data[5] < 2) ? Data[5] : true;
-    gSetting_ScrambleEnable    = false;
 
-    //gSetting_TX_EN             = (Data[7] & (1u << 0)) ? true : false;
     gSetting_battery_text      = (((Data[7] >> 2) & 3u) <= 2) ? (Data[7] >> 2) & 3 : 2;
         gSetting_mic_bar       = !!(Data[7] & (1u << 4));
     gSetting_backlight_on_tx_rx = (Data[7] >> 6) & 3u;
@@ -281,18 +274,6 @@ void SETTINGS_InitEEPROM(void)
         gSetting_set_tot = (((Data[6] & 0xF0) >> 4) < 4) ? ((Data[6] & 0xF0) >> 4) : 0;
         gSetting_set_eot = (((Data[6] & 0x0F)) < 4) ? ((Data[6] & 0x0F)) : 0;
 
-        /*
-        int tmp = ((Data[5] & 0xF0) >> 4);
-
-        gSetting_set_inv = (((tmp >> 0) & 0x01) < 2) ? ((tmp >> 0) & 0x01): 0;
-        gSetting_set_lck = (((tmp >> 1) & 0x01) < 2) ? ((tmp >> 1) & 0x01): 0;
-        gSetting_set_met = (((tmp >> 2) & 0x01) < 2) ? ((tmp >> 2) & 0x01): 0;
-        gSetting_set_gui = (((tmp >> 3) & 0x01) < 2) ? ((tmp >> 3) & 0x01): 0;
-        gSetting_set_ctr = (((Data[5] & 0x0F)) > 00 && ((Data[5] & 0x0F)) < 16) ? ((Data[5] & 0x0F)) : 10;
-
-        gSetting_set_tmr = ((Data[4] & 1) < 2) ? (Data[4] & 1): 0;
-        */
-
         int tmp = (Data[5] & 0xF0) >> 4;
 
         gSetting_set_inv = (tmp >> 0) & 0x01;
@@ -304,7 +285,7 @@ void SETTINGS_InitEEPROM(void)
         gSetting_set_ctr = (ctr_value > 0 && ctr_value < 16) ? ctr_value : 10;
 
         gSetting_set_tmr = Data[4] & 0x01;
-        gSetting_set_off = (Data[4] >> 1) > 120 ? 60 : (Data[4] >> 1); 
+        gSetting_set_off = (Data[4] >> 1) > 120 ? 60 : (Data[4] >> 1);
 
         // Warning
         // Be aware, Data[3] is use by Spectrum
@@ -317,8 +298,6 @@ void SETTINGS_InitEEPROM(void)
 
 void SETTINGS_LoadCalibration(void)
 {
-//  uint8_t Mic;
-
     EEPROM_ReadBuffer(0x1EC0, gEEPROM_RSSI_CALIB[3], 8);
     memcpy(gEEPROM_RSSI_CALIB[4], gEEPROM_RSSI_CALIB[3], 8);
     memcpy(gEEPROM_RSSI_CALIB[5], gEEPROM_RSSI_CALIB[3], 8);
@@ -341,8 +320,6 @@ void SETTINGS_LoadCalibration(void)
         EEPROM_ReadBuffer(0x1F50 + (gEeprom.VOX_LEVEL * 2), &gEeprom.VOX1_THRESHOLD, 2);
         EEPROM_ReadBuffer(0x1F68 + (gEeprom.VOX_LEVEL * 2), &gEeprom.VOX0_THRESHOLD, 2);
 
-    //EEPROM_ReadBuffer(0x1F80 + gEeprom.MIC_SENSITIVITY, &Mic, 1);
-    //gEeprom.MIC_SENSITIVITY_TUNING = (Mic < 32) ? Mic : 15;
     gEeprom.MIC_SENSITIVITY_TUNING = gMicGain_dB2[gEeprom.MIC_SENSITIVITY];
 
     {
@@ -360,15 +337,12 @@ void SETTINGS_LoadCalibration(void)
         EEPROM_ReadBuffer(0x1F88, &Misc, 8);
 
         gEeprom.BK4819_XTAL_FREQ_LOW = (Misc.BK4819_XtalFreqLow >= -1000 && Misc.BK4819_XtalFreqLow <= 1000) ? Misc.BK4819_XtalFreqLow : 0;
-        gEEPROM_1F8A                 = Misc.EEPROM_1F8A & 0x01FF;
-        gEEPROM_1F8C                 = Misc.EEPROM_1F8C & 0x01FF;
         gEeprom.VOLUME_GAIN          = (Misc.VOLUME_GAIN < 64) ? Misc.VOLUME_GAIN : 58;
         gEeprom.DAC_GAIN             = (Misc.DAC_GAIN    < 16) ? Misc.DAC_GAIN    : 8;
 
             gEeprom.VOLUME_GAIN_BACKUP   = gEeprom.VOLUME_GAIN;
 
         BK4819_WriteRegister(BK4819_REG_3B, 22656 + gEeprom.BK4819_XTAL_FREQ_LOW);
-//      BK4819_WriteRegister(BK4819_REG_3C, gEeprom.BK4819_XTAL_FREQ_HIGH);
     }
 }
 
@@ -460,7 +434,6 @@ void SETTINGS_SaveFM(void)
                 uint8_t  selChn;
                 uint8_t  isMrMode:1;
                 uint8_t  band:2;
-                //uint8_t  space:2;
             };
             uint8_t __raw[8];
         } __attribute__((packed)) fmCfg;
@@ -470,7 +443,6 @@ void SETTINGS_SaveFM(void)
         fmCfg.selFreq  = gEeprom.FM_SelectedFrequency;
         fmCfg.isMrMode = gEeprom.FM_IsMrMode;
         fmCfg.band     = gEeprom.FM_Band;
-        //fmCfg.space    = gEeprom.FM_Space;
         EEPROM_WriteBuffer(0x0E88, fmCfg.__raw);
 
         for (unsigned i = 0; i < 10; i++)
@@ -576,7 +548,6 @@ void SETTINGS_SaveSettings(void)
     State[5]  = gSetting_350EN;
     State[6]  = false;
 
-    //if (!gSetting_TX_EN)             State[7] &= ~(1u << 0);
     State[7] = (State[7] & ~(3u << 2)) | ((gSetting_battery_text & 3u) << 2);
         if (!gSetting_mic_bar)           State[7] &= ~(1u << 4);
     State[7] = (State[7] & ~(3u << 6)) | ((gSetting_backlight_on_tx_rx & 3u) << 6);
@@ -584,28 +555,6 @@ void SETTINGS_SaveSettings(void)
     EEPROM_WriteBuffer(0x0F40, State);
 
     EEPROM_ReadBuffer(0x1FF0, State, sizeof(State));
-
-    //memset(State, 0xFF, sizeof(State));
-
-    /*
-    tmp = 0;
-
-    if(gSetting_set_tmr == 1)
-        tmp = tmp | (1 << 0);
-
-    State[4] = tmp;
-
-    tmp = 0;
-
-    if(gSetting_set_inv == 1)
-        tmp = tmp | (1 << 0);
-    if (gSetting_set_lck == 1)
-        tmp = tmp | (1 << 1);
-    if (gSetting_set_met == 1)
-        tmp = tmp | (1 << 2);
-    if (gSetting_set_gui == 1)
-        tmp = tmp | (1 << 3);
-    */
 
     State[4] = (gSetting_set_off << 1) | (gSetting_set_tmr & 0x01);
 
@@ -621,7 +570,6 @@ void SETTINGS_SaveSettings(void)
     gEeprom.KEY_LOCK_PTT = gSetting_set_lck;
 
     EEPROM_WriteBuffer(0x1FF0, State);
-
 }
 
 void SETTINGS_SaveChannel(uint8_t Channel, uint8_t VFO, const VFO_Info_t *pVFO, uint8_t Mode)
@@ -674,7 +622,6 @@ void SETTINGS_SaveChannel(uint8_t Channel, uint8_t VFO, const VFO_Info_t *pVFO, 
             }
         }
     }
-
 }
 
 void SETTINGS_SaveBatteryCalibration(const uint16_t * batteryCalibration)
@@ -744,7 +691,7 @@ void SETTINGS_WriteBuildOptions(void)
     uint8_t State[8];
 
     EEPROM_ReadBuffer(0x1FF0, State, sizeof(State));
-    
+
 State[0] = 0
     | (1 << 0)
     | (1 << 1)
@@ -764,7 +711,6 @@ State[1] = 0
     {
         uint8_t State[8];
         EEPROM_ReadBuffer(0x0E78, State, sizeof(State));
-        //State[3] = (gEeprom.CURRENT_STATE << 4) | (gEeprom.BATTERY_SAVE & 0x0F);
         State[7] = (gEeprom.VFO_OPEN & 0x01) | ((gEeprom.CURRENT_STATE & 0x07) << 1) | ((gEeprom.SCAN_LIST_DEFAULT & 0x07) << 4);
         EEPROM_WriteBuffer(0x0E78, State);
     }

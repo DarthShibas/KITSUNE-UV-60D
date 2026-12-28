@@ -162,4 +162,3 @@ uint16_t ADC_GetValue(ADC_CH_MASK Mask)
 
     return (pChannels[Channel].DATA & ADC_CHx_DATA_DATA_MASK) >> ADC_CHx_DATA_DATA_SHIFT;
 }
-

@@ -17,22 +17,18 @@
 #include <string.h>
 
 #include "app/chFrScanner.h"
-    #include "app/fm.h"
 #include "app/scanner.h"
 #include "bitmaps.h"
-#include "driver/keyboard.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
 #include "functions.h"
-#include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
 #include "ui/battery.h"
 #include "ui/helper.h"
-#include "ui/ui.h"
 #include "ui/status.h"
 
-static void convertTime(uint8_t *line, uint8_t type) 
+static void convertTime(uint8_t *line, uint8_t type)
 {
     uint16_t t = (type == 0) ? (gTxTimerCountdown_500ms / 2) : (3600 - gRxTimerCountdown_500ms / 2);
 
@@ -78,7 +74,7 @@ void UI_DisplayStatus()
                     case 0:
                         memcpy(line + 0, BITMAP_ScanList0, sizeof(BITMAP_ScanList0));
                         break;
-                    case 1: 
+                    case 1:
                         memcpy(line + 0, BITMAP_ScanList1, sizeof(BITMAP_ScanList1));
                         break;
                     case 2:
@@ -97,7 +93,6 @@ void UI_DisplayStatus()
             }
             else {  // frequency mode
                 memcpy(line + x + 1, gFontS, sizeof(gFontS));
-                //UI_PrintStringSmallBufferNormal("S", line + x + 1);
             }
             x1 = x + 10;
         }
@@ -195,7 +190,6 @@ void UI_DisplayStatus()
             break;
 
         case 2:     // percentage
-            //gBatteryVoltageAverage = 999;
             sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
             break;
     }
@@ -203,14 +197,6 @@ void UI_DisplayStatus()
     if (BatTxt) {
         x2 -= (7 * strlen(str));
         UI_PrintStringSmallBufferNormal(str, line + x2);
-        /*
-        uint8_t shift = (strlen(str) < 5) ? 92 : 88;
-        GUI_DisplaySmallest(str, shift, 1, true, true);
-
-        for (uint8_t i = shift - 2; i < 110; i++) {
-            gStatusLine[i] ^= 0x7F; // invert
-        }
-        */
     }
 
     // **************

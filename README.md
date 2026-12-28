@@ -5,7 +5,9 @@
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
 
-> **Tested in an emulator. On a real radio, clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), the FM radio, installing, repeaters, the weather channels, PC LINK and the battery reading with a cable in have been confirmed so far. The three powers are measured.** Use at your own risk and make the backup first.
+> **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
+> FM radio, the weather channels, PC LINK, the battery reading with a cable in, and installing. The three powers are measured. Use it at your
+> own risk and make the backup first.
 
 ![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -24,7 +26,8 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 ### Everything else
 
 - Spectrum bands: 10 m, 6 m, FM radio, air, 2 m, two emergency bands, weather, 1.25 m, 70 cm (420 to 480 MHz), GMRS, 33 cm, 23 cm
-- FM, AM with corrected gain and SSB receive (USB), 18 to 620 and 840 to 1300 MHz
+- FM, AM with corrected gain and SSB receive (USB), 18 to 630 and 840 to 1300 MHz. How well it hears far from 2 m and 70 cm
+  has not been measured
 - Automatic repeater shift by the US band plan, tone finder, frequency finder, reverse, call channel
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
@@ -64,7 +67,7 @@ These are the standard ones. The Buttons page of KITSUNE CPS and “More setting
 | Side key 2, lower | Weather | Monitor |
 | M | Menu | Channel list |
 | Up, Down | Channel or frequency | Keeps going |
-| EXIT | Back; switch between A and B | DTMF code |
+| EXIT | Back, also from the weather channels; on the main screen switch between A and B | DTMF code |
 | 0-9 | Digit | 0 FM broadcast, 1 scan, 2 switch A/B, 3 channels or VFO, 4 copy frequency, 5 weather, 6 power, 7 VOX, 8 reverse, 9 call channel |
 | `*` | Scan | Zones |
 | F `#` | Channels or VFO | Lock the keys |
@@ -78,8 +81,8 @@ takes it along, EXIT leaves.
 **In the FM radio:** Up and Down tune by 0.1 MHz, or go through the list; held, they look for a station. `*` the next one up, `#` list or
 frequency, MENU saves or removes, digits type a frequency, EXIT or hold 0 leaves.
 
-All settings are in the radio's menu and in KITSUNE CPS, with the same names. Hidden menu items (transmit plan, battery adjustment,
-reset): hold PTT and side key 1 while switching on.
+All settings are in the radio's menu and in KITSUNE CPS, with the same names. Hidden menu items (transmit plan, 350 MHz band, battery
+adjustment and type, reset): hold PTT and side key 1 while switching on.
 
 ## Transmit power
 
@@ -100,12 +103,15 @@ calibrated. 1.25 m is hardly more than nothing whatever is set, because the radi
 - Amateur bands 144-148, 222-225 and 420-450 MHz: channels and VFO
 - GMRS: its 30 channels, also in the VFO
 - Anything else only receives, until **TX lock** is switched off for that channel or side, in the menu or in KITSUNE CPS
-- Never between 108 and 137 MHz and never on the weather stations
+- Never between 108 and 137 MHz, never on the weather stations, and never in AM or USB
 
 Transmit only where you are licensed to.
 
 ## What it can't do
 
+- It doesn't listen for the warning tone of the weather stations. "Weather alert" only searches for a station that is on the air
+- It practically only receives on 1.25 m: 0.05 W at most
+- No voice prompts
 - No RDS: the radio's FM chip has none
 - No color themes: the screen has one color
 - During a firmware update the factory's loader runs, not KITSUNE: its lamp stays on and can't be made to flash
@@ -113,7 +119,8 @@ Transmit only where you are licensed to.
 
 ## Build
 
-`build.sh`, with clang 18, lld, llvm, make and Python. The result is the same file as the download. `emulator/` has the emulator
+`build.sh`, with clang 18, lld, llvm, make and Python. The result is the same file as the download, byte for byte. The source has only what
+this radio uses. `emulator/` has the emulator
 it was tested with. [KITSUNE.md](KITSUNE.md) lists what was changed. `tools/check_page.py` checks that this page belongs to the
 current version.
 

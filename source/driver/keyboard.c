@@ -28,7 +28,6 @@ uint16_t   gDebounceCounter = 0;
 bool       gWasFKeyPressed  = false;
 
 static const struct {
-
     // Using a 16 bit pre-calculated shift and invert is cheaper
     // than using 8 bit and doing shift and invert in code.
     uint16_t set_to_zero_mask;
@@ -39,9 +38,7 @@ static const struct {
         KEY_Code_t key : 5;
         uint8_t    pin : 3; // Pin 6 is highest
     } pins[4];
-
 } keyboard[] = {
-
     {   // Zero row
         // Set to zero to handle special case of nothing pulled down
         .set_to_zero_mask = 0xffff,
@@ -95,9 +92,6 @@ static const struct {
 KEY_Code_t KEYBOARD_Poll(void)
 {
     KEY_Code_t Key = KEY_INVALID;
-
-//  if (!GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT))
-//      return KEY_PTT;
 
     // *****************
 

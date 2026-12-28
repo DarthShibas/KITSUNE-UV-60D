@@ -23,4 +23,3 @@ void UI_DisplayWelcome(void);
 void UI_DisplayLink(void);
 
 #endif
-

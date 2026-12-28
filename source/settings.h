@@ -47,14 +47,6 @@ enum TxLockModes_t {
     F_LOCK_LEN
 };
 
-/*
-enum {
-    SCAN_RESUME_TO = 0,
-    SCAN_RESUME_CO,
-    SCAN_RESUME_SE
-};
-*/
-
 enum {
     CROSS_BAND_OFF = 0,
     CROSS_BAND_CHAN_A,
@@ -122,12 +114,6 @@ enum {
     KEYS_N
 };
 
-enum ALARM_Mode_t {
-    ALARM_MODE_SITE = 0,
-    ALARM_MODE_TONE
-};
-typedef enum ALARM_Mode_t ALARM_Mode_t;
-
 enum ROGER_Mode_t {
     ROGER_MODE_OFF = 0,
     ROGER_MODE_ROGER,
@@ -141,7 +127,6 @@ enum CHANNEL_DisplayMode_t {
     MDF_NAME,
     MDF_NAME_FREQ
 };
-typedef enum CHANNEL_DisplayMode_t CHANNEL_DisplayMode_t;
 
 typedef struct {
     uint8_t               ScreenChannel[2]; // current channels set in the radio (memory or frequency channels)
@@ -149,12 +134,12 @@ typedef struct {
     uint8_t               MrChannel[2]; // last memory channels used
     uint8_t           NoaaChannel[2];
 
-    // The actual VFO index (0-upper/1-lower) that is now used for RX, 
+    // The actual VFO index (0-upper/1-lower) that is now used for RX,
     // It is being alternated by dual watch, and flipped by crossband
     uint8_t               RX_VFO;
 
     // The main VFO index (0-upper/1-lower) selected by the user
-    // 
+    //
     uint8_t               TX_VFO;
 
     uint8_t               field7_0xa;
@@ -165,7 +150,6 @@ typedef struct {
     bool              FM_IsMrMode;
     uint16_t          FM_FrequencyPlaying;
     uint8_t           FM_Band  : 2;
-    //uint8_t         FM_Space : 2;
 
     uint8_t               SQUELCH_LEVEL;
     uint8_t               TX_TIMEOUT_TIMER;
@@ -183,14 +167,12 @@ typedef struct {
     uint8_t               BACKLIGHT_TIME;
     uint8_t               SCAN_RESUME_MODE;
     uint8_t               SCAN_LIST_DEFAULT;
-//#ifdef ENABLE_FEAT_F4HWN_RESUME_STATE // Fix me !!! What the hell is this?
     uint8_t               CURRENT_STATE;
     uint8_t               CURRENT_LIST;
-//#endif                                // Fix me !!! What the hell is this?
 
     uint8_t               field29_0x26;
     uint8_t               field30_0x27;
-    
+
     uint8_t               field37_0x32;
     uint8_t               field38_0x33;
 

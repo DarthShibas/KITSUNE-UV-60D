@@ -17,18 +17,14 @@
 #include <string.h>
 
 #include "misc.h"
-#include "settings.h"
 
 const uint8_t     fm_radio_countdown_500ms         =  2000 / 500;  // 2 seconds
 const uint16_t    fm_play_countdown_scan_10ms      =   100 / 10;   // 100ms
-const uint16_t    fm_play_countdown_noscan_10ms    =  1200 / 10;   // 1.2 seconds
 const uint16_t    fm_restore_countdown_10ms        =  5000 / 10;   // 5 seconds
 
 const uint8_t     vfo_state_resume_countdown_500ms =  2500 / 500;  // 2.5 seconds
 
 const uint16_t    menu_timeout_long_500ms          = 120000 / 500;  // 2 minutes
-
-const uint8_t     DTMF_RX_live_timeout_500ms       =  6000 / 500;  // 6 seconds live decoder on screen
 
 const uint8_t     key_input_timeout_500ms          =  8000 / 500;  // 8 seconds
 
@@ -40,7 +36,6 @@ const uint8_t     scan_delay_10ms                  =   210 / 10;   // 210ms
 
     const uint16_t    dual_watch_count_after_tx_10ms   =  420;         // 4.2 sec after TX ends
     const uint16_t    dual_watch_count_after_rx_10ms   =  1000 / 10;   // 1 sec after RX ends ?
-    const uint16_t    dual_watch_count_after_1_10ms    =  5000 / 10;   // 5 sec
     const uint16_t    dual_watch_count_after_2_10ms    =  420;         // 4.2 sec
     const uint16_t    dual_watch_count_noaa_10ms       =    70 / 10;   // 70ms
 
@@ -50,10 +45,7 @@ const uint16_t    dual_watch_count_toggle_10ms     =   100 / 10;   // 100ms betw
 const uint16_t    scan_pause_delay_in_1_10ms       =  5000 / 10;   // 5 seconds
 const uint16_t    scan_pause_delay_in_2_10ms       =   500 / 10;   // 500ms
 const uint16_t    scan_pause_delay_in_3_10ms       =   200 / 10;   // 200ms
-const uint16_t    scan_pause_delay_in_4_10ms       =   300 / 10;   // 300ms
 const uint16_t    scan_pause_delay_in_5_10ms       =  1000 / 10;   // 1 sec
-const uint16_t    scan_pause_delay_in_6_10ms       =   100 / 10;   // 100ms
-const uint16_t    scan_pause_delay_in_7_10ms       =  3600 / 10;   // 3.6 seconds
 
 const uint16_t    battery_save_count_10ms          = 10000 / 10;   // 10 seconds
 
@@ -66,13 +58,10 @@ const uint16_t    NOAA_countdown_10ms              =  5000 / 10;   // 5 seconds
 const uint16_t    NOAA_countdown_2_10ms            =   500 / 10;   // 500ms
 const uint16_t    NOAA_countdown_3_10ms            =   200 / 10;   // 200ms
 
-const uint32_t    gDefaultAesKey[4]                = {0x4AA5CC60, 0x0312CC5F, 0xFFD2DABB, 0x6BBA7F92};
-
 const uint8_t     gMicGain_dB2[5]                  = {3, 8, 16, 24, 31};
 
 bool              gSetting_350EN;
 uint8_t           gSetting_F_LOCK;
-bool              gSetting_ScrambleEnable;
 
 enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 
@@ -96,8 +85,6 @@ enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
     uint8_t       gCB = 0;
     bool          gSaveRxMode = false;
     uint8_t       crc[15] = { 0 };
-    uint8_t       lErrorsDuringAirCopy = 0;
-    uint8_t       gAircopyStep = 0;
 
     bool          gSetting_mic_bar;
 uint8_t           gSetting_battery_text;
@@ -107,12 +94,8 @@ bool              gMonitor = false;           // true opens the squelch
 uint32_t          gCustomAesKey[4];
 bool              bHasCustomAesKey;
 uint32_t          gChallenge[4];
-uint8_t           gTryCount;
 
 uint16_t          gEEPROM_RSSI_CALIB[7][4];
-
-uint16_t          gEEPROM_1F8A;
-uint16_t          gEEPROM_1F8C;
 
 ChannelAttributes_t gMR_ChannelAttributes[FREQ_CHANNEL_LAST + 1];
 bool                gMR_ChannelExclude[FREQ_CHANNEL_LAST + 1];
@@ -155,9 +138,6 @@ uint8_t           gUpdateStatus;
 uint8_t           gFoundCTCSS;
 uint8_t           gFoundCDCSS;
 bool              gEndOfRxDetectedMaybe;
-
-int16_t           gVFO_RSSI[2];
-uint8_t           gVFO_RSSI_bar_level[2];
 
 uint8_t           gReducedService;
 uint8_t           gBatteryVoltageIndex;
@@ -206,7 +186,6 @@ uint8_t           gPttDebounceCounter;
 uint8_t           gMenuListCount;
 uint8_t           gBackup_CROSS_BAND_RX_TX;
 uint8_t           gScanDelay_10ms;
-uint8_t           gFSKWriteIndex;
 
     bool          gIsNoaaMode;
     bool          gNoaaStay;
@@ -236,7 +215,6 @@ uint8_t           gIsLocked = 0xFF;
     bool          gBackLight = false;
     bool          gMute = false;
     uint8_t       gBacklightTimeOriginal;
-    uint8_t       gBacklightBrightnessOld;
     uint8_t       gPttOnePushCounter = 0;
     uint32_t      gBlinkCounter = 0;
 

@@ -14,8 +14,6 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include <assert.h>
 #include <string.h>
 
 #include "app/action.h"
@@ -28,18 +26,10 @@
     #include "app/fm.h"
 #include "app/main.h"
 #include "app/scanner.h"
-#include "audio.h"
-#include "bsp/dp32g030/gpio.h"
-    #include "driver/bk1080.h"
 #include "driver/bk4819.h"
-#include "driver/gpio.h"
-#include "driver/backlight.h"
-#include "functions.h"
 #include "misc.h"
-#include "settings.h"
 #include "ui/inputbox.h"
 #include "ui/menu.h"
-#include "ui/ui.h"
 
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
 
@@ -186,7 +176,6 @@ void ACTION_Power(void)
     gRequestSaveChannel = 1;
 
     gRequestDisplayScreen = gScreenToDisplay;
-
 }
 
 void ACTION_Monitor(void)
@@ -264,10 +253,6 @@ void ACTION_Scan(bool bRestart)
         SETTINGS_WriteCurrentState();
         // start scanning
         CHFRSCANNER_Start(true, SCAN_FWD);
-
-        // clear the other vfo's rssi level (to hide the antenna symbol)
-        gVFO_RSSI_bar_level[(gEeprom.RX_VFO + 1) & 1U] = 0;
-
         // let the user see DW is not active
         gDualWatchActive = false;
     }
@@ -350,7 +335,6 @@ void ACTION_Vox(void)
     gRequestSaveSettings = true;
     gFlagReconfigureVfos = true;
     gUpdateStatus        = true;
-
 }
 
 void ACTION_Update(void)
@@ -445,4 +429,3 @@ void ACTION_BackLight(void)     // always on, and back to normal
     gUpdateStatus = true;
     BACKLIGHT_TurnOn();
 }
-

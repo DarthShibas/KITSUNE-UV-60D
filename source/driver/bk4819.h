@@ -96,10 +96,6 @@ void     BK4819_SetAF(BK4819_AF_Type_t AF);
 void     BK4819_RX_TurnOn(void);
 void     BK4819_PickRXFilterPathBasedOnFrequency(uint32_t Frequency);
 void     BK4819_DisableScramble(void);
-void     BK4819_EnableScramble(uint8_t Type);
-
-bool     BK4819_CompanderEnabled(void);
-void     BK4819_SetCompander(const unsigned int mode);
 
 void     BK4819_DisableVox(void);
 void     BK4819_DisableDTMF(void);
@@ -110,8 +106,6 @@ void     BK4819_EnterTxMute(void);
 void     BK4819_ExitTxMute(void);
 void     BK4819_Sleep(void);
 void     BK4819_TurnsOffTones_TurnsOnRX(void);
-void     BK4819_ResetFSK(void);
-void     BK4819_Idle(void);
 void     BK4819_ExitBypass(void);
 void     BK4819_PrepareTransmit(void);
 void     BK4819_TxOn_Beep(void);
@@ -133,12 +127,8 @@ void     BK4819_PlayCDCSSTail(void);
 void     BK4819_PlayCTCSSTail(void);
 
 uint16_t BK4819_GetRSSI(void);
-int8_t   BK4819_GetRxGain_dB(void);
 int16_t  BK4819_GetRSSI_dBm(void);
-uint8_t  BK4819_GetGlitchIndicator(void);
-uint8_t  BK4819_GetExNoiceIndicator(void);
 uint16_t BK4819_GetVoiceAmplitudeOut(void);
-uint8_t  BK4819_GetAfTxRx(void);
 
 bool     BK4819_GetFrequencyScanResult(uint32_t *pFrequency);
 BK4819_CssScanResult_t BK4819_GetCxCSSScanResult(uint32_t *pCdcssFreq, uint16_t *pCtcssFreq);
@@ -150,21 +140,11 @@ void     BK4819_Disable(void);
 
 void     BK4819_StopScan(void);
 
-uint8_t  BK4819_GetDTMF_5TONE_Code(void);
-
 uint8_t  BK4819_GetCDCSSCodeType(void);
-uint8_t  BK4819_GetCTCShift(void);
 uint8_t  BK4819_GetCTCType(void);
-
-void     BK4819_SendFSKData(uint16_t *pData);
-void     BK4819_PrepareFSKReceive(void);
 
 void     BK4819_PlayRoger(void);
 
-void     BK4819_Enable_AfDac_DiscMode_TxDsp(void);
-
-void     BK4819_GetVoxAmp(uint16_t *pResult);
-void     BK4819_SetScrambleFrequencyControlWord(uint32_t Frequency);
 void     BK4819_PlayDTMFEx(bool bLocalLoopback, char Code);
 
 #endif

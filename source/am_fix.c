@@ -19,14 +19,8 @@
 //
 // that is until someone works out how to properly configure the BK chip !
 
-#include <string.h>
-
 #include "am_fix.h"
-#include "app/main.h"
-#include "board.h"
 #include "driver/bk4819.h"
-#include "external/printf/printf.h"
-#include "frequencies.h"
 #include "functions.h"
 #include "misc.h"
 #include "settings.h"
@@ -80,18 +74,10 @@ typedef struct
 //
 // these 4 tables need a measuring/calibration update
 //
-////    static const int16_t lna_short_dB[] = {  -19,   -16,   -11,     0};   // was (but wrong)
-//  static const int16_t lna_short_dB[] = { (-28), (-24), (-19),    0};   // corrected'ish
-//  static const int16_t lna_dB[]       = { (-24), (-19), (-14), ( -9), (-6), (-4), (-2), 0};
-//  static const int16_t mixer_dB[]     = { ( -8), ( -6), ( -3),    0};
-//  static const int16_t pga_dB[]       = { (-33), (-27), (-21), (-15), (-9), (-6), (-3), 0};
 
 // lookup table is hugely easier than writing code to do the same
 //
 
-#define LOOKUP_TABLE 1
-
-#if LOOKUP_TABLE
 static const t_gain_table gain_table[] =
 {
     {0x03BE, -7},   //  0 .. 3 5 3 6 ..   0dB  -4dB  0dB  -3dB ..  -7dB original
@@ -141,66 +127,6 @@ static const t_gain_table gain_table[] =
 };
 
 const uint8_t gain_table_size = ARRAY_SIZE(gain_table);
-#else
-
-t_gain_table gain_table[100] = {{0x03BE, -7}}; //original
-uint8_t gain_table_size = 0;
-
-void CreateTable()
-{
-typedef union  {
-    struct {
-        uint8_t pgaIdx:3;
-        uint8_t mixerIdx:2;
-        uint8_t lnaIdx:3;
-        uint8_t lnaSIdx:2;
-    };
-    uint16_t __raw;
-} GainData;
-
-    static const int8_t lna_short_dB[] = {-28, -24, -19,  0};   // corrected'ish
-    static const int8_t lna_dB[]       = {-24, -19, -14,  -9, -6, -4, -2, 0};
-    static const int8_t mixer_dB[]     = { -8,  -6,  -3,   0};
-    static const int8_t pga_dB[]       = {-33, -27, -21, -15, -9, -6, -3, 0};
-
-    unsigned i;
-    for (uint8_t lnaSIdx = 0; lnaSIdx < ARRAY_SIZE(lna_short_dB); lnaSIdx++) {
-        for (uint8_t lnaIdx = 0; lnaIdx < ARRAY_SIZE(lna_dB); lnaIdx++) {
-            for (uint8_t mixerIdx = 0; mixerIdx < ARRAY_SIZE(mixer_dB); mixerIdx++) {
-                for (uint8_t pgaIdx = 0; pgaIdx < ARRAY_SIZE(pga_dB); pgaIdx++) {
-                    int16_t db = lna_short_dB[lnaSIdx] + lna_dB[lnaIdx] + mixer_dB[mixerIdx] + pga_dB[pgaIdx];
-                    GainData gainData = {{
-                        pgaIdx,
-                        mixerIdx,
-                        lnaIdx,
-                        lnaSIdx,
-                    }};
-
-                    for (i = 1; i < ARRAY_SIZE(gain_table); i++) {
-                        t_gain_table * gain = &gain_table[i];
-                        if (db == gain->gain_dB)
-                            break;
-                        if (db > gain->gain_dB)
-                            continue;
-                        if (db < gain->gain_dB) {
-                            if(gain->gain_dB)
-                                memmove(gain + 1, gain, 100 - i);
-                            gain->gain_dB = db;
-                            gain->reg_val = gainData.__raw;
-                            break;
-                        }
-                        gain->gain_dB = db;
-                        gain->reg_val = gainData.__raw;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    gain_table_size = i+1;
-}
-#endif
 
 unsigned int gain_table_index[2] = {0, 0};
 // used simply to detect a changed gain setting
@@ -220,9 +146,6 @@ void AM_fix_init(void)
     for (int i = 0; i < 2; i++) {
         gain_table_index[i] = 0;  // re-start with original QS setting
     }
-#if !LOOKUP_TABLE
-    CreateTable();
-#endif
 }
 
 void AM_fix_reset(const unsigned vfo)
@@ -319,7 +242,6 @@ void AM_fix_10ms(const unsigned vfo)
         currentGainDiff = gain_table[0].gain_dB - gain_table[index].gain_dB;
         BK4819_WriteRegister(BK4819_REG_13, gain_table[index].reg_val);
     }
-
 }
 
 int8_t AM_fix_get_gain_diff()

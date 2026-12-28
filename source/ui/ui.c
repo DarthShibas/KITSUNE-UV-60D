@@ -14,14 +14,9 @@
  *     limitations under the License.
  */
 
-#include <assert.h>
-#include <string.h>
-
 #include "app/chFrScanner.h"
 #include "app/dtmf.h"
     #include "app/fm.h"
-#include "driver/keyboard.h"
-#include "misc.h"
     #include "ui/fmradio.h"
 #include "ui/inputbox.h"
 #include "ui/main.h"
@@ -35,7 +30,6 @@ GUI_DisplayType_t gRequestDisplayScreen = DISPLAY_INVALID;
 
 uint8_t           gAskForConfirmation;
 bool              gAskToSave;
-bool              gAskToDelete;
 
 void (*UI_DisplayFunctions[])(void) = {
     [DISPLAY_MAIN] = &UI_DisplayMain,
@@ -43,7 +37,6 @@ void (*UI_DisplayFunctions[])(void) = {
     [DISPLAY_SCANNER] = &UI_DisplayScanner,
 
     [DISPLAY_FM] = &UI_DisplayFM,
-
 };
 
 static_assert(ARRAY_SIZE(UI_DisplayFunctions) == DISPLAY_N_ELEM);
@@ -71,7 +64,6 @@ void GUI_SelectNextDisplay(GUI_DisplayType_t Display)
             gFM_ScanState    = FM_SCAN_OFF;
         gAskForConfirmation  = 0;
         gAskToSave           = false;
-        gAskToDelete         = false;
         gWasFKeyPressed      = false;
 
         gUpdateStatus        = true;

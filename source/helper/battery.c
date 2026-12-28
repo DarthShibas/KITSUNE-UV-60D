@@ -14,23 +14,16 @@
  *     limitations under the License.
  */
 
-#include <assert.h>
-
 #include "battery.h"
 #include "board.h"
-#include "bsp/dp32g030/gpio.h"
 #include "ARMCM0.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
-#include "driver/backlight.h"
 #include "driver/st7565.h"
 #include "functions.h"
 #include "misc.h"
-#include "settings.h"
 #include "ui/battery.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
-//#include "debugging.h"
 
 uint16_t          gBatteryCalibration[6];
 uint16_t          gBatteryCurrentVoltage;
@@ -43,12 +36,6 @@ bool              gLowBatteryBlink;
 bool              gLowBattery;
 bool              gLowBatteryConfirmed;
 uint16_t          gBatteryCheckCounter;
-
-typedef enum {
-    BATTERY_LOW_INACTIVE,
-    BATTERY_LOW_ACTIVE,
-    BATTERY_LOW_CONFIRMED
-} BatteryLow_t;
 
 uint16_t          lowBatteryCountdown;
 const uint16_t    lowBatteryPeriod = 30;
@@ -213,14 +200,8 @@ void BATTERY_GetReadings(const bool bDisplayBatteryLevel)
         gBatteryDisplayLevel = 1;
         const uint8_t levels[] = {5,17,41,65,88};
         uint8_t perc = BATTERY_VoltsToPercent(gBatteryVoltageAverage);
-        //char str[64];
-        //LogUart("----------\n");
-        //sprintf(str, "%d %d %d %d %d %d %d\n", gBatteryVoltages[0], gBatteryVoltages[1], gBatteryVoltages[2], gBatteryVoltages[3], Voltage, gBatteryVoltageAverage, perc);
-        //LogUart(str);
 
         for(uint8_t i = 6; i >= 2; i--){
-            //sprintf(str, "%d %d %d\n", perc, levels[i-2], i);
-            //LogUart(str);
             if (perc > levels[i-2]) {
                 gBatteryDisplayLevel = i;
                 break;

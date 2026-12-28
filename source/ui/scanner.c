@@ -17,7 +17,6 @@
 #include <stdbool.h>
 #include <string.h>
 #include "app/scanner.h"
-#include "dcs.h"
 #include "driver/st7565.h"
 #include "external/printf/printf.h"
 #include "misc.h"

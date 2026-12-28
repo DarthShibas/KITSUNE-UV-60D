@@ -13,18 +13,8 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include <string.h>
-
-#include "bsp/dp32g030/gpio.h"
-#include "driver/bk4819.h"
-#include "driver/keyboard.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
 #include "helper/boot.h"
-#include "misc.h"
-#include "radio.h"
-#include "settings.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
 
@@ -50,7 +40,6 @@ BOOT_Mode_t BOOT_GetMode(void)
 
         if (Keys[0] == KEY_SIDE1)
             return BOOT_MODE_F_LOCK;
-
     }
 
     return BOOT_MODE_NORMAL;

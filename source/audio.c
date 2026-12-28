@@ -16,22 +16,17 @@
 
     #include "app/fm.h"
 #include "audio.h"
-#include "bsp/dp32g030/gpio.h"
     #include "driver/bk1080.h"
 #include "driver/bk4819.h"
-#include "driver/gpio.h"
 #include "driver/system.h"
-#include "driver/systick.h"
 #include "functions.h"
 #include "misc.h"
 #include "settings.h"
-#include "ui/ui.h"
 
 BEEP_Type_t gBeepToPlay = BEEP_NONE;
 
 void AUDIO_PlayBeep(BEEP_Type_t Beep)
 {
-
     if (Beep != BEEP_880HZ_60MS_DOUBLE_BEEP &&
         Beep != BEEP_500HZ_60MS_DOUBLE_BEEP &&
         Beep != BEEP_440HZ_500MS &&
@@ -157,6 +152,4 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
         BK4819_Sleep();
 
     gVoxResumeCountdown = 80;
-
 }
-

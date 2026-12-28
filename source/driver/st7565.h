@@ -21,7 +21,6 @@
 #include <stdint.h>
 
 #define LCD_WIDTH       128
-#define LCD_HEIGHT       64
 #define FRAME_LINES 7
 
 extern uint8_t gStatusLine[LCD_WIDTH];
@@ -43,4 +42,3 @@ void ST7565_WriteByte(uint8_t Value);
     int16_t map(int16_t x, int16_t in_min, int16_t in_max, int16_t out_min, int16_t out_max);
 
 #endif
-

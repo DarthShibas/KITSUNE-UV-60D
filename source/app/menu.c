@@ -19,23 +19,11 @@
 #include <string.h>
 
     #include "ARMCM0.h"
-#include "app/dtmf.h"
 #include "app/generic.h"
 #include "app/menu.h"
 #include "app/scanner.h"
-#include "audio.h"
-#include "board.h"
-#include "bsp/dp32g030/gpio.h"
-#include "driver/backlight.h"
-#include "driver/bk4819.h"
-#include "driver/eeprom.h"
-#include "driver/gpio.h"
-#include "driver/keyboard.h"
 #include "driver/st7565.h"
-#include "frequencies.h"
-#include "helper/battery.h"
 #include "misc.h"
-#include "settings.h"
 #include "ui/inputbox.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
@@ -543,21 +531,6 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
     Offset = (Max >= 100) ? 3 : (Max >= 10) ? 2 : 1;
 
-    /*
-    switch (gInputBoxIndex)
-    {
-        case 1:
-            Value = gInputBox[0];
-            break;
-        case 2:
-            Value = (gInputBox[0] *  10) + gInputBox[1];
-            break;
-        case 3:
-            Value = (gInputBox[0] * 100) + (gInputBox[1] * 10) + gInputBox[2];
-            break;
-    }
-    */
-
     for (uint8_t i = 0; i < gInputBoxIndex; i++) {
         Value = (Value * 10) + gInputBox[i];
     }
@@ -595,7 +568,6 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
                 gIsInSubMenu        = false;
                 gInputBoxIndex      = 0;
                 gFlagRefreshSetting = true;
-
             }
             else
                 gInputBox[--gInputBoxIndex] = 10;
@@ -648,7 +620,6 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
         gAskForConfirmation = 0;
         gIsInSubMenu        = true;
 
-//      if (UI_MENU_GetCurrentMenuId() != MENU_D_LIST)
         {
             gInputBoxIndex      = 0;
             edit_index          = -1;
@@ -717,7 +688,6 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
                     if (UI_MENU_GetCurrentMenuId() == MENU_RESET)
                     {
-
                         MENU_AcceptSetting();
 
                             NVIC_SystemReset();

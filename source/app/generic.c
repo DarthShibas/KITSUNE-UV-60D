@@ -23,18 +23,12 @@
     #include "app/fm.h"
 
 #include "app/generic.h"
-#include "app/menu.h"
 #include "app/scanner.h"
 #include "audio.h"
-#include "driver/keyboard.h"
 #include "app/action.h"
 #include "dtmf.h"
-#include "external/printf/printf.h"
-#include "functions.h"
 #include "misc.h"
-#include "settings.h"
 #include "ui/inputbox.h"
-#include "ui/ui.h"
 
 void GENERIC_Key_F(bool bKeyPressed, bool bKeyHeld)
 {
@@ -83,7 +77,7 @@ void GENERIC_Key_PTT(bool bKeyPressed)
 
     if (!bKeyPressed || SerialConfigInProgress())
     {   // PTT released
-        if (gCurrentFunction == FUNCTION_TRANSMIT) {    
+        if (gCurrentFunction == FUNCTION_TRANSMIT) {
             // we are transmitting .. stop
             if (gFlagEndTransmission) {
                 FUNCTION_Select(FUNCTION_FOREGROUND);
@@ -101,7 +95,7 @@ void GENERIC_Key_PTT(bool bKeyPressed)
             gVOX_NoiseDetected = false;
             RADIO_SetVfoState(VFO_STATE_NORMAL);
 
-            if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+            if (gScreenToDisplay != DISPLAY_MENU)     // don't close the menu
                 gRequestDisplayScreen = DISPLAY_MAIN;
         }
 
@@ -110,12 +104,12 @@ void GENERIC_Key_PTT(bool bKeyPressed)
 
     // PTT pressed
 
-    if (SCANNER_IsScanning()) { 
+    if (SCANNER_IsScanning()) {
         SCANNER_Stop(); // CTCSS/CDCSS scanning .. stop
         goto cancel_tx;
     }
 
-    if (gScanStateDir != SCAN_OFF) {    
+    if (gScanStateDir != SCAN_OFF) {
         CHFRSCANNER_Stop(); // frequency/channel scanning . .stop
         goto cancel_tx;
     }
@@ -134,7 +128,7 @@ void GENERIC_Key_PTT(bool bKeyPressed)
         return;
     }
 
-    if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+    if (gScreenToDisplay != DISPLAY_MENU)     // don't close the menu
         gRequestDisplayScreen = DISPLAY_MAIN;
 
     if (!gDTMF_InputMode && gDTMF_InputBox_Index == 0)
@@ -172,7 +166,7 @@ done:
     if (gScreenToDisplay != DISPLAY_MENU
         && gRequestDisplayScreen != DISPLAY_FM
     ) {
-        // 1of11 .. don't close the menu
+        // don't close the menu
         gRequestDisplayScreen = DISPLAY_MAIN;
     }
 

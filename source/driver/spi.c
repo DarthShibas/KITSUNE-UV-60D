@@ -113,4 +113,3 @@ void SPI_Enable(volatile uint32_t *pCR)
 {
     *pCR = (*pCR & ~SPI_CR_SPE_MASK) | SPI_CR_SPE_BITS_ENABLE;
 }
-

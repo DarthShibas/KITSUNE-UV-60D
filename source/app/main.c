@@ -15,31 +15,19 @@
  *     limitations under the License.
  */
 
-#include <string.h>
-
 #include "app/action.h"
 #include "app/app.h"
 #include "app/chFrScanner.h"
-#include "app/common.h"
     #include "app/fm.h"
 #include "app/generic.h"
 #include "app/main.h"
 #include "app/scanner.h"
-
-#include "app/spectrum.h"
-
-#include "audio.h"
-#include "board.h"
 #include "driver/bk4819.h"
 #include "dtmf.h"
-#include "frequencies.h"
 #include "misc.h"
-#include "radio.h"
-#include "settings.h"
 #include "ui/inputbox.h"
 #include "ui/menu.h"
 #include "ui/ui.h"
-#include <stdlib.h>
 
 void MAIN_InZones(void)
 {   // toggle the selected channels scanlist setting
@@ -54,7 +42,7 @@ void MAIN_InZones(void)
             SWAP(gScanRangeStart, gScanRangeStop);
         return;
     }
-    
+
     // Remove exclude
     if(gMR_ChannelExclude[gTxVfo->CHANNEL_SAVE] == true)
     {
@@ -81,7 +69,6 @@ void MAIN_Band(void)       // the next band, or a channel into the VFO
     const uint8_t Vfo = gEeprom.TX_VFO;
 
     if (!IS_FREQ_CHANNEL(gTxVfo->CHANNEL_SAVE)) {
-
         if (!gEeprom.VFO_OPEN || gCssBackgroundScan) {
             gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
             return;
@@ -99,8 +86,6 @@ void MAIN_Band(void)       // the next band, or a channel into the VFO
             RADIO_ApplyOffset(gRxVfo);
             RADIO_ConfigureSquelchAndOutputPower(gRxVfo);
             RADIO_SetupRegisters(true);
-
-            //SETTINGS_SaveChannel(channel, gEeprom.RX_VFO, gRxVfo, 1);
 
             gRequestSaveChannel = 1;
             gRequestSaveVFO = true;
@@ -196,11 +181,10 @@ void channelMove(uint16_t Channel)
 
     gEeprom.MrChannel[Vfo]     = (uint8_t)Channel;
     gEeprom.ScreenChannel[Vfo] = (uint8_t)Channel;
-    //gRequestSaveVFO            = true;
     gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
 
     RADIO_ConfigureChannel(gEeprom.TX_VFO, gVfoConfigureMode);
-    
+
     return;
 }
 
@@ -219,21 +203,6 @@ void channelMoveSwitch(void) {
     if (IS_MR_CHANNEL(gTxVfo->CHANNEL_SAVE)) { // user is entering channel number
         uint16_t Channel = 0;
 
-        /*
-        switch (gInputBoxIndex)
-        {
-            case 1:
-                Channel = gInputBox[0];
-                break;
-            case 2:
-                Channel = (gInputBox[0] * 10) + gInputBox[1];
-                break;
-            case 3:
-                Channel = (gInputBox[0] * 100) + (gInputBox[1] * 10) + gInputBox[2];
-                break;
-        }
-        */
-
         for (uint8_t i = 0; i < gInputBoxIndex; i++) {
             Channel = (Channel * 10) + gInputBox[i];
         }
@@ -248,7 +217,7 @@ void channelMoveSwitch(void) {
 
             channelMove(Channel - 1);
             SETTINGS_SaveVfoIndices();
-            
+
             return;
         }
 
@@ -300,13 +269,9 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
             gKeyInputCountdown = (key_input_timeout_500ms / 4); // short time...
 
-            
             return;
         }
 
-//      #ifdef ENABLE_NOAA
-//          if (!IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE))
-//      #endif
         if (IS_FREQ_CHANNEL(gTxVfo->CHANNEL_SAVE))
         {   // user is entering a frequency
 
@@ -319,7 +284,7 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
                 // do nothing
                 return;
             }
-            
+
             gKeyInputCountdown = (gInputBoxIndex == totalDigits) ? (key_input_timeout_500ms / 16) : (key_input_timeout_500ms / 3);
 
             const char *inputStr = INPUTBOX_GetAscii();
@@ -380,7 +345,6 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
             gRequestSaveChannel = 1;
             return;
-
         }
             else
             if (IS_NOAA_CHANNEL(gTxVfo->CHANNEL_SAVE))
@@ -472,7 +436,7 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
                 return;
             }
-            
+
             gWasFKeyPressed = false;
 
             if (gScreenToDisplay == DISPLAY_MAIN) {
@@ -504,7 +468,6 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
             UI_MENU_Count(false);
             gFlagRefreshSetting = true;
             gRequestDisplayScreen = DISPLAY_MENU;
-
         }
         else {
             gRequestDisplayScreen = DISPLAY_MAIN;
@@ -514,10 +477,9 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
 static void MAIN_Key_STAR(bool bKeyPressed, bool bKeyHeld)
 {
-
     if (gCurrentFunction == FUNCTION_TRANSMIT)
         return;
-    
+
     if (gInputBoxIndex) {
         if (!bKeyHeld && bKeyPressed)
             gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
@@ -538,7 +500,6 @@ static void MAIN_Key_STAR(bool bKeyPressed, bool bKeyHeld)
 
 static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 {
-
     if(gWasFKeyPressed) {
         switch(Direction)
         {
@@ -640,13 +601,6 @@ void MAIN_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             return;
         }
     }
-
-    // TODO: ???
-//  if (Key > KEY_PTT)
-//  {
-//      Key = KEY_SIDE2;      // what's this doing ???
-//  }
-
     switch (Key) {
         case KEY_SIDE1:
         case KEY_SIDE2:

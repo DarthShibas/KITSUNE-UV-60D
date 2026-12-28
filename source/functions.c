@@ -14,24 +14,13 @@
  *     limitations under the License.
  */
 
-#include <string.h>
-
 #include "app/dtmf.h"
     #include "app/fm.h"
-#include "audio.h"
-#include "bsp/dp32g030/gpio.h"
-#include "dcs.h"
-#include "driver/backlight.h"
     #include "driver/bk1080.h"
 #include "driver/bk4819.h"
-#include "driver/gpio.h"
-#include "driver/system.h"
 #include "driver/st7565.h"
-#include "frequencies.h"
 #include "functions.h"
-#include "helper/battery.h"
 #include "misc.h"
-#include "radio.h"
 #include "settings.h"
 #include "ui/status.h"
 #include "ui/ui.h"
@@ -76,11 +65,8 @@ void FUNCTION_Init(void)
 
 void FUNCTION_Foreground(const FUNCTION_Type_t PreviousFunction)
 {
-
     if (PreviousFunction == FUNCTION_TRANSMIT) {
         ST7565_FixInterfGlitch();
-        gVFO_RSSI_bar_level[0] = 0;
-        gVFO_RSSI_bar_level[1] = 0;
     } else if (PreviousFunction != FUNCTION_RECEIVE) {
         return;
     }
@@ -113,13 +99,13 @@ void FUNCTION_PowerSave() {
 
     gUpdateStatus = true;
 
-    if (gScreenToDisplay != DISPLAY_MENU)     // 1of11 .. don't close the menu
+    if (gScreenToDisplay != DISPLAY_MENU)     // don't close the menu
         GUI_SelectNextDisplay(DISPLAY_MAIN);
 }
 
 void FUNCTION_Transmit()
 {
-    // if DTMF is enabled when TX'ing, it changes the TX audio filtering !! .. 1of11
+    // if DTMF is enabled when TX'ing, it changes the TX audio filtering
     BK4819_DisableDTMF();
 
     // clear the DTMF RX live decoder buffer
@@ -157,32 +143,6 @@ void FUNCTION_Select(FUNCTION_Type_t Function)
         gRxIdleMode = false;
         UI_DisplayStatus();
     }
-
-    /*
-    switch (Function) {
-        case FUNCTION_FOREGROUND:
-            FUNCTION_Foreground(PreviousFunction);
-            return;
-
-        case FUNCTION_POWER_SAVE:
-            FUNCTION_PowerSave();
-            return;
-
-        case FUNCTION_TRANSMIT:
-            FUNCTION_Transmit();
-            break;
-
-        case FUNCTION_MONITOR:
-            gMonitor = true;
-            break;
-
-        case FUNCTION_INCOMING:
-        case FUNCTION_RECEIVE:
-        case FUNCTION_BAND_SCOPE:
-        default:
-            break;
-    }
-    */
 
     if (Function == FUNCTION_FOREGROUND) {
         FUNCTION_Foreground(PreviousFunction);

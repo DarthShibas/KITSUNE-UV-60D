@@ -1,13 +1,11 @@
 #include "app/chFrScanner.h"
-#include "audio.h"
 #include "functions.h"
 #include "misc.h"
 #include "settings.h"
 #include "ui/ui.h"
 
-void COMMON_KeypadLockToggle() 
+void COMMON_KeypadLockToggle()
 {
-
     if (gScreenToDisplay != DISPLAY_MENU &&
         gCurrentFunction != FUNCTION_TRANSMIT)
     {   // toggle the keyboad lock

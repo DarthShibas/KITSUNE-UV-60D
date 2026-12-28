@@ -13,27 +13,17 @@
  *     See the License for the specific language governing permissions and
  *     limitations under the License.
  */
-
-#include <string.h>
-
-    #include "app/fm.h"
 #include "board.h"
 #include "bsp/dp32g030/gpio.h"
 #include "bsp/dp32g030/portcon.h"
 #include "bsp/dp32g030/saradc.h"
 #include "bsp/dp32g030/syscon.h"
 #include "driver/adc.h"
-#include "driver/backlight.h"
     #include "driver/bk1080.h"
 
 #include "driver/crc.h"
-#include "driver/eeprom.h"
 #include "driver/gpio.h"
-#include "driver/system.h"
 #include "driver/st7565.h"
-#include "frequencies.h"
-#include "helper/battery.h"
-#include "misc.h"
 #include "settings.h"
 
 void BOARD_GPIO_Init(void)
@@ -463,8 +453,5 @@ void BOARD_Init(void)
     ST7565_Init();
     BK1080_Init0();
 
-#if defined(ENABLE_UART) || defined(ENABLED_AIRCOPY)
     CRC_Init();
-#endif
-
 }

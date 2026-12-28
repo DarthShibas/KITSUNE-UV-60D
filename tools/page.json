@@ -1,7 +1,7 @@
 {
  "version": [
   "build.sh",
-  "'KITSUNE v([\\d.]+)'"
+  "^VERSION=([\\d.]+)"
  ],
  "firmware": "firmware/KITSUNE_v{v}_UV60D.bin",
  "changelog": "v{v}",
