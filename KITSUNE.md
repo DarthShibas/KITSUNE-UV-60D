@@ -31,7 +31,7 @@ off; neither means as the start picture was set), and `L`, the last of 16 bytes 
 it the first start sets the buttons and settings all KITSUNE and MIKA radios share (`settings.c`, `MigrateKeys`).
 Side keys and holding M are at 0x0E90 as before.
 Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 3 is low too), 4 busy lock, 5-6 unused,
-7 may transmit outside the plan. Attributes: bits 0-2 band, 3 scan list 3, 4-5 compander, 6 scan list 2, 7 scan list 1.
+7 may transmit outside the plan. Attributes: bits 0-2 band, 3 zone 3, 4-5 not used (egzumer's compander), 6 zone 2, 7 zone 1.
 
 **First start** (`settings.c`, `Migrate`): time-out, light, scan resume and start picture count in other units in egzumer's firmware
 and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The calibration (0x1E00 to 0x1FEF) is only read.
@@ -61,8 +61,8 @@ source any more. `tools/mini.c` has the few library functions that are needed.
 
 **printf** (`external/printf/printf.c`): new, only what is needed.
 
-**Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs. While a computer reads or writes, `UI_DisplayLink` (`ui/welcome.c`)
-shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`), and no keys are read.
+**Cable** (`app/uart.c`): the receive buffer is aligned for 32-bit reads, which this processor needs. While a computer reads or
+writes, `UI_DisplayLink` (`ui/welcome.c`) shows PC LINK, `gPcLink` keeps everything else from drawing (`driver/st7565.c`), and no keys are read.
 
 **Off or left out**: Aircopy, alarm, 1750 Hz tone, DTMF calling, codes and decoder, PTT ID, compander, priority channels, the game, the scrambler (not allowed on amateur bands).
 

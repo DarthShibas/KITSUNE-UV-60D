@@ -8,10 +8,10 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
-> FM radio, the weather channels, the main screen, a zone with 200 channels, PC LINK, the battery reading with a cable in, and installing. Low and High are measured. Use it at your
-> own risk and make the backup first.
+> FM radio, the weather channels, the main screen, a zone with 200 channels, PC LINK, the battery reading with a cable in, and installing.
+> Low and High are measured. Use it at your own risk and make the backup first.
 
-![Receiving, channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
+![Receiving with a zone named SHTF, its channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
 ## Highlights
 
@@ -23,7 +23,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - **A frequency stays as it was typed**, and what the menu changes on a channel is kept
 - **The same buttons, settings and three powers** as every MIKA and KITSUNE radio. Every button can be changed
 - **Hold PTT and switch on** to update. The lamp shows reading, writing and scanning, and the screen says PC LINK
-- Your channels, names, scan lists and calibration stay as they are, also in CHIRP's order
+- **200 channels.** Yours stay as they are, with their names and the calibration, also in CHIRP's order. Scan lists become the zones
 
 ### Everything else
 
@@ -76,9 +76,8 @@ These are the standard ones. The Buttons page of KITSUNE CPS and “More setting
 | `*` | Scan | Zones |
 | F `#` | Channels or VFO | Lock the keys |
 
-**On the main screen:** A or B at the left, white on black for the selected one. At the top is the name of the zone you chose, or nothing with
-all channels. 1, 2 or 3 at the right are the zones of the channel, the lock
-means receive only.
+**On the main screen:** A or B at the left, white on black for the selected one. At the top is the name of the zone you chose, or
+nothing with all channels. 1, 2 or 3 at the right are the zones of the channel, the lock means receive only.
 
 Zones get their names in KITSUNE CPS, and their channels there or with “Channel's zones” in the menu.
 
@@ -105,8 +104,8 @@ adjustment and type, reset): hold PTT and side key 1 while switching on.
 | GMRS 8 to 14, on channel 8 | **0.26 W** | **0.26 W** | **0.26 W** |
 
 Low is 1 W, Medium half of High, High all the radio has. They are fixed, there is nothing to set. Bold: measured on one radio with a watt
-meter; other radios may differ a little. The others are calculated from measurements. High is what the factory
-calibrated. 1.25 m is hardly more than nothing whatever is set, because the radio is made for 2 m and 70 cm. GMRS channels 8 to 14
+meter; other radios may differ a little. The others are calculated from measurements. High is what the factory calibrated.
+1.25 m is hardly more than nothing whatever is set, because the radio is made for 2 m and 70 cm. GMRS channels 8 to 14
 (467.5625 to 467.7125 MHz) always transmit narrow with half a watt at most, as the FCC's rules ask.
 
 ## When it transmits
@@ -120,6 +119,8 @@ Transmit only where you are licensed to.
 
 ## What it can't do
 
+- No more than 200 channels in all, because the memory chip has no room. A long list such as SHTF 200 fills the radio. “Make room” in
+  KITSUNE CPS adds as much of a list as you want, in place of other channels
 - It doesn't listen for the warning tone of the weather stations. "Weather alert" only searches for a station that is on the air
 - It practically only receives on 1.25 m: 0.05 W at most
 - No voice prompts
@@ -131,9 +132,8 @@ Transmit only where you are licensed to.
 ## Build
 
 `build.sh`, with clang 18, lld, llvm, make and Python. The result is the same file as the download, byte for byte. The source has only what
-this radio uses. `emulator/` has the emulator
-it was tested with. [KITSUNE.md](KITSUNE.md) lists what was changed. `tools/check_page.py` checks that this page belongs to the
-current version.
+this radio uses. `emulator/` has the emulator it was tested with. [KITSUNE.md](KITSUNE.md) lists what was changed.
+`tools/check_page.py` checks that this page belongs to the current version.
 
 ## The other radios
 
@@ -145,6 +145,8 @@ current version.
 | Radtel RT-4D | [KITSUNE-RT-4D](https://github.com/DarthShibas/KITSUNE-RT-4D) |
 | KSUN UV60D (Quansheng UV-K5) | [KITSUNE-UV-60D](https://github.com/DarthShibas/KITSUNE-UV-60D) |
 | MIKA ATS25X1, a receiver | [MIKA-ATS25X1](https://github.com/DarthShibas/MIKA-ATS25X1) |
+
+KITSUNE CPS also edits radios that keep their maker's firmware. Its page has the whole list.
 
 ## License
 
