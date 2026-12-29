@@ -36,7 +36,7 @@ Channel flags (byte 12): bit 0 reverse, 1 narrow, 2-3 power (low, medium, high; 
 **First start** (`settings.c`, `Migrate`): time-out, light, scan resume and start picture count in other units in egzumer's firmware
 and are converted once. The mark `KITSUNE1` at 0x1FF8 says that it is done. The calibration (0x1E00 to 0x1FEF) is only read.
 
-**Spectrum and channel list** (`app/spectrum.c`): new, instead of fagci's band scope.
+**Spectrum and channel list** (`app/spectrum.c`): new, instead of fagci's band scope. One scan of the whole band, then the picture stands still.
 
 **Screen** (`ui/menu.c`, `ui/welcome.c`, `ui/helper.c`): the menu, the start picture, bold letters made from the normal ones.
 
@@ -85,6 +85,7 @@ The scripts in `emulator/` run the released file. Each says ALL OK at the end.
 | `link.py` | The cable with KITSUNE CPS, and PC LINK on the screen |
 | `weather.py` | The weather channels |
 | `zones.py` | The names of zones, and a zone with all 200 channels |
+| `spectrum.py` | The spectrum: one scan to the end of the band, going from peak to peak, and the level from 0 to 40 dB |
 
 Also done once: the register writes at the start compared with F4HWN's v4.3; spectrum, FM radio, scanning and tone finder; more than an hour
 of random keys, also with an empty and with a random memory, without a fault and with the calibration unchanged.

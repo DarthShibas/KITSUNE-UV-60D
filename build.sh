@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the firmware file. Needs clang, lld and llvm (18), make and Python 3.
-VERSION=2.22
+VERSION=2.23
 set -e
 cd "$(dirname "$0")"
 make -C source clean > /dev/null

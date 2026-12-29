@@ -4,6 +4,18 @@ Newest first. What the current version does as a whole is on the [front page](RE
 
 **December 27, 2026:** the source was cleaned up: about 3,000 lines that nothing used are gone. v2.19 stayed the same file.
 
+## v2.23
+
+- **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when Up or Down is held.
+  A signal doesn't stop it on the way. The screen says SCAN and how far it is, and then how many peaks there are
+- **Up and Down go from peak to peak** and play what is there, from the last one on to the first. If a peak has gone silent, it says HOLD and
+  waits until it comes back
+- **6 and 9 go from 0 to 40 dB above the noise,** 3 dB each; held, they keep going. Before, 6 dB was the lowest. The dotted line moves at once,
+  and the number is at the top right for a moment
+- 7 makes it silent, and the picture stays
+- The spectrum works the same way on every MIKA and KITSUNE radio now
+- Tested in an emulator, not on a real radio yet
+
 ## v2.22
 
 - **Zones have names,** 10 letters each, such as SHTF or LOCAL. Give them on the Zones page of KITSUNE CPS 2.75. The radio shows them in the

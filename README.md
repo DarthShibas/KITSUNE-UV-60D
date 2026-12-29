@@ -1,6 +1,6 @@
 <img src="images/icon.png" width="128" alt="KITSUNE">
 
-# KITSUNE v2.22 for the KSUN UV60D
+# KITSUNE v2.23 for the KSUN UV60D
 
 Free, open-source firmware for the KSUN **UV60D**, the same radio as the Quansheng **UV-K5** (the first version, with a DP32G030
 processor). Independent and unofficial: not made or endorsed by KSUN or Quansheng.
@@ -9,14 +9,16 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
 > FM radio, the weather channels, the main screen, a zone with 200 channels, PC LINK, the battery reading with a cable in, and installing.
-> Low and High are measured. Use it at your own risk and make the backup first.
+> Low and High are measured. The new way the spectrum works in v2.23 has only run in an emulator. Use it at your own risk and make the
+> backup first.
 
 ![Receiving with a zone named SHTF, its channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
 ## Highlights
 
 - **A menu in plain words:** 34 items instead of 83, in the order of the other radios. What is rarely needed is behind **More settings**
-- **Spectrum** of one whole band at a time. Up and Down go from signal to signal, not to noise, and play what is there
+- **Spectrum:** scans one whole band to its end, shows it as a picture and says how many peaks there are. Up and Down go from peak to peak
+  and play them. Held, or in another band: a new scan
 - **FM broadcast** with 40 stations with names, signal bars and a dial
 - **Weather radio:** NOAA WX1 to WX7 with Up, Down or 1 to 7, and EXIT back. And a channel list with names
 - **Three zones with names** that keep Up and Down, the channel list and the scan inside a group of channels. Each can hold all 200
@@ -34,13 +36,17 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 - VOX, DTMF sending, roger beep, flashlight, signal meter in dBm
 - Timers for receiving and transmitting, battery saver, automatic switch-off, menu time out
 
-## New in v2.22
+## New in v2.23
 
-- **Zones have names,** 10 letters each, such as SHTF or LOCAL. Give them on the Zones page of KITSUNE CPS 2.75. The radio shows them in the
-  list of zones (hold `*`), at the top of the main screen and above the channel list. A zone without a name stays Zone 1, 2 or 3
-- At the top of the main screen there is room for four letters as large as before, or eight small ones. With VOX on, for four small ones
-- **Reset, Everything** clears the names of zones and FM stations and the FM stations 21 to 40 too. They were left before. Reset, Settings keeps them
-- **Confirmed on a real radio:** a zone SHTF with 200 channels
+- **The spectrum scans the whole band by itself and stops at its end:** when you open it, in another band (2 and 5), and when Up or Down is held.
+  A signal doesn't stop it on the way. The screen says SCAN and how far it is, and then how many peaks there are
+- **Up and Down go from peak to peak** and play what is there, from the last one on to the first. If a peak has gone silent, it says HOLD and
+  waits until it comes back
+- **6 and 9 go from 0 to 40 dB above the noise,** 3 dB each; held, they keep going. Before, 6 dB was the lowest. The dotted line moves at once,
+  and the number is at the top right for a moment
+- 7 makes it silent, and the picture stays
+- The spectrum works the same way on every MIKA and KITSUNE radio now
+- Tested in an emulator, not on a real radio yet
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -51,9 +57,9 @@ All versions are in [CHANGELOG.md](CHANGELOG.md).
    in it.
 3. **Update mode:** pull the cable out of the radio, switch off, hold **PTT**, and switch on. The lamp at the top lights and the screen stays
    dark. Let PTT go, and only then push the plug in. With the cable in first, the radio may not start.
-4. Choose **Install KITSUNE v2.22**, and don't touch the cable until it is finished. It takes about half a minute.
+4. Choose **Install KITSUNE v2.23**, and don't touch the cable until it is finished. It takes about half a minute.
 
-[KITSUNE_v2.22_UV60D.bin](firmware/KITSUNE_v2.22_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
+[KITSUNE_v2.23_UV60D.bin](firmware/KITSUNE_v2.23_UV60D.bin) is the usual file format, so other UV-K5 update programs take it too.
 
 **If an update broke off:** repeat from step 3. The update mode is never overwritten.
 
@@ -84,8 +90,10 @@ Zones get their names in KITSUNE CPS, and their channels there or with “Channe
 While it scans, 0 to 3 choose the zone (0: all channels) and holding M leaves the channel out until the radio is switched off.
 In the channel list, a digit jumps: 1 to channel 20, 2 to 40, 9 to 180.
 
-**In the spectrum:** Up and Down next signal, 2 and 5 band, 6 and 9 the level a signal must have, 3 FM or AM, 7 goes on looking, MENU
-takes it along, EXIT leaves.
+**In the spectrum:** opening it, or another band with 2 and 5, scans the whole band once, from its lower end to its upper end. A signal doesn't
+stop it. Then the picture stays, and Up and Down go from peak to peak and play what is there. If a peak has gone silent, it waits there until
+it comes back. Up or Down held scans the whole band again. 6 and 9 raise and lower the dotted line, 3 dB each, from 0 to 40 dB above the noise:
+what is above it counts as a peak. 3 FM or AM, 7 silence, MENU takes the peak along, EXIT leaves. 70 cm takes longest, about a quarter of a minute.
 
 **In the FM radio:** Up and Down tune by 0.1 MHz, or go through the list; held, they look for a station. `*` the next one up, `#` list or
 frequency, MENU saves or removes, digits type a frequency, EXIT or hold 0 leaves.

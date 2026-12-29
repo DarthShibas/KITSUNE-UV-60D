@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The KITSUNE Project
-// Spectrum: always one whole band. Up and Down only stop at real signals.
-//   2/5 band   6/9 how strong a signal has to be   3 AM/FM   7 go on looking   MENU take it along   EXIT leave
+// Spectrum: always one whole band. It is scanned once, by itself, from its lower to its upper end, and the scan never stops at
+// a signal on the way. Then the picture stands still. All MIKA and KITSUNE radios have the same bands and keys:
+//   Up/Down from peak to peak, held: scan the band again   2/5 band   6/9 how far above the noise a peak has to be, 0 to 40 dB
+//   3 AM/FM   7 silent   MENU take it along   EXIT leave
 #include <string.h>
 
 #include "app/action.h"
@@ -44,16 +46,22 @@ static const Band bands[] = {
 #define PICH 40		// lines of the picture, 5 pages from page 1
 
 static uint8_t lvl[128];	// 0.5 dB, one per column
-static uint8_t red[128];	// how strong a signal has to be there: kept still during a sweep
+static uint8_t red[128];	// how strong a signal has to be there
 static uint16_t spt[128];	// strongest step of the column
-static uint8_t bandNo = 4, mode, specN, lvLo, lvHi, margin = 24, closeAt, dwell, passNo, passes;
-static int specAt;
+static uint8_t bandNo = 4, mode, specN, lvLo, lvHi, margin = 20, openAt, closeAt, dwell, nowLvl;
+static int specAt;	// column, -1: none yet
 static uint16_t specPts;
 static uint32_t specF;
-static int8_t wish;	// Up or Down pressed before there was a picture
-static bool on, held, listen, restart, taken, falls;
+static int8_t wish;	// Up or Down pressed during the scan: goes there at its end
+static bool on, taken, falls;
+static bool restart, scanned;	// a scan is to begin; it has reached the end of the band
+static uint8_t held;	// a peak was chosen, and is played, or waited for; 2: and its middle is found
+static bool listen;	// go there now
 static KEY_Code_t keyNow, keyWas;
 static uint8_t keyCount;
+static bool keyDone;
+static uint32_t keyAt, levelAt;	// 10 ms
+static const char *stateIs;
 
 static uint32_t freqOf(int i)
 {
@@ -90,18 +98,17 @@ static uint8_t measure(uint32_t f)
 	return average();
 }
 
-static uint8_t look(int c, uint32_t f)	// for the sweep: what is below the line already needs no more time
+static uint8_t look(uint32_t f, uint8_t than)	// for the scan: a step that isn't stronger than this needs no more time
 {
-	if (!falls || specPts < 60 || !red[c])
+	if (!falls || !than)
 		return measure(f);
 	tuneTo(f);
 	SYSTEM_DelayMs(2);
 	for (int i = 3, low = 0; i <= dwell; i++) {
 		SYSTEM_DelayMs(1);
-		const uint8_t v = level();
-		low = v < red[c] ? low + 1 : 0;
+		low = level() <= than ? low + 1 : 0;
 		if (low == 2)
-			return lvl[c] < red[c] ? lvl[c] : v;
+			return than;
 	}
 	return average();
 }
@@ -134,7 +141,7 @@ static void settle(void)	// how long the meter needs on this band: watch it come
 			falls = false;
 	}
 	const uint8_t hi = t[0] > t[1] ? t[0] : t[1], lo = t[0] < t[1] ? t[0] : t[1], m = t[2] > hi ? hi : t[2] < lo ? lo : t[2];
-	lvHi = lvLo + 80;	// until the first sweep is done
+	lvHi = lvLo + 80;	// until the scan is done
 	dwell = m < 4 ? 4 : m > 16 ? 16 : m;
 }
 
@@ -153,16 +160,17 @@ static uint8_t noise(int c)
 	return avg;
 }
 
-static void redLine(bool all)
+static void redLine(void)
 {
 	for (int c = 0; c < specN; c++) {
-		int v = noise(c) + margin;
-		if (v > 250)
-			v = 250;
-		const int d = v - red[c];
-		if (all || d > 4 || d < -4)
-			red[c] = v;
+		const int v = noise(c) + margin;
+		red[c] = v > 250 ? 250 : v;
 	}
+}
+
+static bool isPeak(int c)
+{
+	return lvl[c] >= red[c] && (!c || lvl[c] >= lvl[c - 1]) && (c == specN - 1 || lvl[c] > lvl[c + 1]);
 }
 
 static int height(uint8_t v) { return v <= lvLo ? 0 : v >= lvHi ? PICH : (v - lvLo) * PICH / (lvHi - lvLo); }
@@ -171,7 +179,7 @@ static void picture(void)
 {
 	for (int x = 0; x < 128; x++) {
 		const int c = x * specN / 128, l = PICH - 1 - height(red[c]);	// how strong a signal has to be
-		int top = PICH - height(lvl[c]);
+		int top = PICH - height(c == specAt && held ? nowLvl : lvl[c]);
 		for (int p = 1; p < 6; p++, top -= 8) {
 			uint8_t m = top <= 0 ? 0xFF : top > 7 ? 0 : 0xFF << top;
 			if ((x & 1) && l >> 3 == p - 1)
@@ -185,12 +193,29 @@ static void picture(void)
 		ST7565_BlitLine(p);
 }
 
-static void state(const char *s)
+static void top(const char *s)
 {
 	memset(gStatusLine, 0, 128);
 	UI_PrintStringSmallBufferBold(bands[bandNo].name, gStatusLine + 1);
-	UI_PrintStringSmallBufferNormal(s, gStatusLine + 84);
+	UI_PrintStringSmallBufferNormal(s, gStatusLine + 127 - 7 * strlen(s));
 	ST7565_BlitStatusLine();
+}
+
+static void state(const char *s)
+{
+	stateIs = s;
+	levelAt = 0;
+	top(s);
+}
+
+static void count(void)	// how many peaks there are to go to
+{
+	static char s[12];
+	int n = 0;
+	for (int c = 0; c < specN; c++)
+		n += isPeak(c);
+	sprintf(s, n ? n == 1 ? "%d PEAK" : "%d PEAKS" : "NO PEAKS", n);
+	state(s);
 }
 
 static void numbers(void)
@@ -199,7 +224,7 @@ static void numbers(void)
 	memset(gFrameBuffer[0], 0, 128);
 	sprintf(s, "%3u.%05u", specF / 100000, specF % 100000);
 	UI_PrintStringSmallBold(s, 0, 0, 0);
-	sprintf(s, "%s %4d", gModulationStr[mode], (lvl[specAt] + 40) / 2 - 160);
+	sprintf(s, "%s %4d", gModulationStr[mode], (nowLvl + 40) / 2 - 160);
 	UI_PrintStringSmallNormal(s, 71, 0, 0);
 	ST7565_BlitLine(0);
 }
@@ -221,17 +246,17 @@ static void start(void)
 {
 	char s[16];
 	const Band *b = &bands[bandNo];
-	restart = held = listen = false;
+	restart = scanned = listen = false;
+	held = 0;
 	mode = b->mode;
 	specPts = (b->flags & GMRS) ? 30 : (b->to - b->from) / b->step + 1;
 	specN = specPts < 128 ? specPts : 128;
-	for (int i = 0; i < specN; i++) {
-		spt[i] = (uint32_t)i * specPts / specN;
-		lvl[i] = red[i] = 0;
-	}
+	memset(lvl, 0, sizeof(lvl));
+	memset(red, 0, sizeof(red));
 	lvLo = 40;
 	lvHi = 130;
-	specAt = passNo = wish = 0;
+	specAt = -1;
+	wish = nowLvl = 0;
 	specF = b->from;
 	tune();
 	UI_DisplayClear();
@@ -240,11 +265,10 @@ static void start(void)
 	sprintf(s, "%4u.%03u", b->to / 100000, b->to / 100 % 1000);
 	GUI_DisplaySmallest(s, 96, 50, false, true);
 	GUI_DisplaySmallest("MENU:TAKE", 47, 50, false, true);
-	state("");
+	state("SCAN");
 	numbers();
 	ST7565_BlitFullScreen();
 	settle();
-	passes = specPts > 128 ? 1 + (uint32_t)specPts * ((falls ? 5 : dwell) + 1) / 3000 : 1;	// wide bands: a part of the steps in each sweep
 }
 
 static KEY_Code_t poll(void)
@@ -252,20 +276,65 @@ static KEY_Code_t poll(void)
 	return GPIO_CheckBit(&GPIOC->DATA, GPIOC_PIN_PTT) ? KEYBOARD_Poll() : KEY_PTT;
 }
 
-static void nextSignal(int way);
+static void gate(void)	// played from just below the line on, and until it is 5 dB below. Less if the line is near the noise
+{
+	const int room = margin > 20 ? 20 : margin;
+	openAt = red[specAt] - room / 5;
+	closeAt = red[specAt] - room / 2;
+}
+
+static void pick(int c)
+{
+	specAt = c;
+	specF = freqOf(spt[c]);
+	nowLvl = lvl[c];
+	gate();
+	held = listen = 1;
+	picture();
+}
+
+static void nextPeak(int way)	// 1 up, -1 down, the first time from the end of the band
+{
+	int c = specAt < 0 && way < 0 ? specN : specAt;
+	wish = way;
+	for (int n = 0; scanned && n < specN; n++) {
+		c = (c + specN + way) % specN;
+		if (isPeak(c)) {
+			pick(c);
+			return;
+		}
+	}
+}
+
+static void setLevel(int d)
+{
+	char s[12];
+	d += margin;
+	margin = d < 0 ? 0 : d > 80 ? 80 : d;	// 40 dB
+	if (scanned) {
+		redLine();
+		picture();
+		if (held)
+			gate();
+		else
+			count();
+	}
+	sprintf(s, margin ? "+%d dB" : "0 dB", margin / 2);
+	top(s);
+	levelAt = gGlobalSysTickCounter;
+}
+
 static void onKey(void)
 {
 	BACKLIGHT_TurnOn();
 	switch (keyNow) {
-	case KEY_UP:   nextSignal(1); return;
-	case KEY_DOWN: nextSignal(-1); return;
 	case KEY_2:    bandNo = (bandNo + 1) % NBAND; restart = true; return;
 	case KEY_5:    bandNo = (bandNo + NBAND - 1) % NBAND; restart = true; return;
-	case KEY_6:    if (margin < 80) margin += 4; redLine(true); picture(); return;
-	case KEY_9:    if (margin > 12) margin -= 4; redLine(true); picture(); return;
+	case KEY_6:    setLevel(6); return;
+	case KEY_9:    setLevel(-6); return;
 	case KEY_3:    mode = mode == MODULATION_AM ? MODULATION_FM : MODULATION_AM; listen = held; numbers(); return;
-	case KEY_7:    held = false; state(""); return;
-	case KEY_MENU: taken = true; [[fallthrough]];
+	case KEY_7:    if (held) { held = 0; listen = false; count(); numbers(); picture(); } return;
+	case KEY_MENU: if (specAt < 0 || !scanned) { state("UP/DOWN"); return; } taken = true; [[fallthrough]];
 	case KEY_EXIT: case KEY_PTT: on = false; return;
 	default:       return;
 	}
@@ -276,88 +345,60 @@ static bool stop(void)	// looks at the keys. true: stop what you are doing
 	const KEY_Code_t k = poll();
 	keyCount = k == keyWas ? keyCount + (keyCount < 9) : 0;
 	keyWas = k;
-	if (keyCount == 2) {
-		const bool fresh = k != keyNow;
+	if (keyCount > 1 && k != keyNow) {
+		const KEY_Code_t was = keyNow;
 		keyNow = k;
-		if (fresh && k != KEY_INVALID)
+		keyAt = gGlobalSysTickCounter;
+		if (!keyDone && (was == KEY_UP || was == KEY_DOWN)) {	// let go of
+			BACKLIGHT_TurnOn();
+			nextPeak(was == KEY_UP ? 1 : -1);
+		}
+		keyDone = false;
+		if (k != KEY_INVALID)
 			onKey();
+	} else if (!keyDone && gGlobalSysTickCounter - keyAt > 70) {	// held
+		if (keyNow == KEY_UP || keyNow == KEY_DOWN)
+			restart = keyDone = true;
+		else if (keyNow == KEY_6 || keyNow == KEY_9) {
+			keyAt += 10;
+			onKey();
+		}
 	}
+	if (levelAt && gGlobalSysTickCounter - levelAt > 150)
+		state(stateIs);
 	return !on || restart || listen;
-}
-
-static bool isSignal(int c)	// not just a peak of the noise: it has to stay
-{
-	const uint8_t lim = red[c];
-	const uint32_t f = freqOf(spt[c]);
-	uint32_t sum = 0;
-	int i;
-	for (i = 0; i < 8; i++) {
-		const uint8_t v = measure(f);
-		sum += v;
-		if (v + 12 < lim)
-			break;
-	}
-	if (i == 8 && sum / 8 + 4 >= lim) {
-		closeAt = lim - 10;	// 5 dB less keeps it open
-		return true;
-	}
-	lvl[c] = sum / (i == 8 ? 8 : i + 1);
-	return false;
-}
-
-static void nextSignal(int way)
-{
-	int c = specAt;
-	if (passNo <= (specPts > 128 ? passes : 0)) {
-		wish = way;
-		state("SEARCH");
-		return;
-	}
-	tune();
-	state("SEARCH");
-	const KEY_Code_t k = keyNow;
-	for (int n = 0; n < specN; n++) {
-		const KEY_Code_t now = poll();
-		if (now != KEY_INVALID && now != k) {	// another key: stop looking
-			state("");
-			listen = held;
-			return;
-		}
-		c = (c + specN + way) % specN;
-		if (lvl[c] >= red[c] && (!c || lvl[c] >= lvl[c - 1]) && (c == specN - 1 || lvl[c] > lvl[c + 1]) && isSignal(c)) {
-			specAt = c;
-			specF = freqOf(spt[c]);
-			held = listen = true;
-			picture();
-			return;
-		}
-	}
-	state("NONE");
-	listen = held;
 }
 
 static void center(void)	// the steps can lie beside a signal: find its middle
 {
 	const Band *b = &bands[bandNo];
 	const int32_t r = b->raster * 250;
-	int32_t sum = 0, w = 1;
+	int32_t sum = 0, w = 1, low = noise(specAt) + 10;
 	if (!r)
 		return;
+	if (low < closeAt)
+		low = closeAt;
 	for (int i = -4; i <= 4; i++) {
-		const int32_t o = i * (b->step / 5), v = measure(specF + o) - closeAt;
+		const int32_t o = i * (b->step / 5), v = measure(specF + o) - low;
 		if (v > 0) { w += v; sum += o * v; }
 	}
 	specF = (uint32_t)((int32_t)specF + sum / w + r / 2) / r * r;
 }
 
+static void shows(uint8_t v)
+{
+	nowLvl = v;
+	numbers();
+	picture();
+}
+
 static void listenTo(void)
 {
+	const bool fmr = bands[bandNo].flags & FMR;
 	int quiet = 0;
 	uint8_t n = 0;
-	center();
-	listen = false;
 	measure(specF);
-	if (bands[bandNo].flags & FMR)
+	if (fmr)
 		BK1080_Init(specF / 10000, 0);
 	else
 		RADIO_SetModulation(mode);
@@ -365,96 +406,98 @@ static void listenTo(void)
 	AUDIO_AudioPathOn();
 	BACKLIGHT_TurnOn();
 	state("LISTEN");
-	numbers();
 	while (!stop() && held && quiet < 50) {	// half a second of nothing ends it
 		SYSTEM_DelayMs(10);
+		if (fmr)
+			continue;
 		const uint8_t v = level();
 		quiet = v < closeAt ? quiet + 1 : 0;
-		if (!(++n & 15)) {
-			lvl[specAt] = v;
-			numbers();
-			picture();
-		}
+		if (!(++n & 15))
+			shows(v);
 	}
-	if (on && !restart) {
-		tune();
-		state(held ? "HOLD" : "");
-	}
+	tune();
+	if (held && !listen)
+		state("HOLD");
 }
 
-static bool again(void)	// true: the band is to be started afresh, or left
+static void scan(void)	// the whole band, once. Only another band, a new scan or leaving ends it before
 {
-	while (listen && on && !restart)
-		listenTo();
-	return !on || restart;
-}
-
-static bool step(void)	// keys, and a held signal. true: leave the sweep
-{
-	static uint8_t n;
-	if (!stop() && held && !(++n & 63) && measure(specF) >= closeAt + 6 && measure(specF) >= closeAt + 6)
-		listen = true;	// there it is again
-	return again();
-}
-
-static void sweep(void)
-{
-	int top = 0;
-	if (restart)
-		start();
-	const bool first = !passNo;
+	const int quiet = lvLo + 20;
+	uint8_t high = 0;
 	for (int c = 0; c < specN; c++) {
 		const int from = (uint32_t)c * specPts / specN, to = (uint32_t)(c + 1) * specPts / specN;
-		int best = spt[c];
-		if (best < from || best >= to)
-			best = from;
-		uint8_t peak = look(c, freqOf(best));	// the strongest one so far, in every sweep
-		if (step())
-			return;
-		for (int i = from + passNo % passes; i < to && (specPts <= 128 || !first); i += passes) {
-			if (i == best)
-				continue;
-			const uint8_t v = look(c, freqOf(i));
-			if (v > peak + 2) { peak = v; best = i; }
-			if (step())
+		uint8_t peak = 0;
+		for (int i = from; i < to; i++) {
+			uint8_t v = look(freqOf(i), peak);
+			if (v > peak && v > quiet) {	// it has to stay: a crackle isn't a signal
+				SYSTEM_DelayMs(3);
+				const uint8_t again = level();
+				if (again < v)
+					v = again;
+			}
+			if (i == from || v > peak) { peak = v; spt[c] = i; }
+			if (stop())
 				return;
 		}
-		const int d = peak - lvl[c];
-		lvl[c] = first ? peak : d > 10 || d < -20 ? lvl[c] + d * 3 / 4 : lvl[c] + d / 3;	// a signal shows at once, the noise stays calm
-		if (!held || c != specAt)
-			spt[c] = best;
-		if (!(c & 15))
+		lvl[c] = peak;
+		if (peak > high)
+			high = peak;
+		if (peak > lvHi)
+			lvHi = peak;
+		specAt = c;	// the marker goes along
+		nowLvl = peak;
+		specF = freqOf(to - 1);
+		if (!(c & 3)) {
+			char s[12];
+			numbers();
 			picture();
+			sprintf(s, "SCAN %d%%", c * 100 / specN);
+			stateIs = "SCAN";
+			if (!levelAt)
+				top(s);
+		}
 	}
-	if (++passNo == 240)
-		passNo = 120;
-	for (int i = 0; i < specN; i++)
-		if (lvl[i] > lvl[top])
-			top = i;
-	redLine(first);
-	int lo = noise(specN / 2) - 8, hi = lvl[top] + 8;	// the scale moves only when it has to
-	if (lo < 0)
-		lo = 0;
-	if (hi < lo + 80)
-		hi = lo + 80;
-	if (hi > 255)
-		hi = 255;
-	if (first || lo > lvLo + 8 || lo < lvLo - 8)
-		lvLo = lo;
-	if (first || hi > lvHi || hi < lvHi - 16 || lvHi < lvLo + 60)
-		lvHi = hi;
-	if (!held && (first || lvl[top] > lvl[specAt] + 6))
-		specAt = top;
-	if (!held)
-		specF = freqOf(spt[specAt]);
+	scanned = true;
+	specAt = -1;
+	specF = bands[bandNo].to;
 	numbers();
+	redLine();
+	const int lo = noise(specN / 2) - 8, hi = high + 8;
+	lvLo = lo < 0 ? 0 : lo;
+	lvHi = hi > 255 ? 255 : hi < lvLo + 80 ? lvLo + 80 : hi;
 	picture();
-	if (wish && passNo > (specPts > 128 ? passes : 0)) {
-		const int w = wish;
-		wish = 0;
-		nextSignal(w);
-		again();
+	count();
+	if (wish)
+		nextPeak(wish);
+}
+
+static void run(void)	// one turn: the scan, or the peak that was chosen
+{
+	static uint8_t n;
+	if (restart) {
+		start();
+		scan();
+		return;
 	}
+	if (listen) {
+		listen = false;
+		state("HOLD");
+		numbers();
+	}
+	if (held) {
+		const uint8_t v = measure(specF);
+		if ((bands[bandNo].flags & FMR) || (v >= openAt && measure(specF) >= openAt)) {
+			if (held == 1) {
+				held = 2;
+				center();
+				numbers();
+			}
+			listenTo();
+		} else if (!(++n & 15))
+			shows(v);
+	} else
+		SYSTEM_DelayMs(10);
+	stop();
 }
 
 static void released(void)	// the key that ended it must not do anything else
@@ -490,10 +533,11 @@ void APP_RunSpectrum(void)
 	BK4819_WriteRegister(BK4819_REG_3F, 0);
 	keyNow = keyWas = poll();
 	keyCount = 9;
+	keyDone = true;
 	taken = false;
 	on = restart = true;
 	while (on)
-		sweep();
+		run();
 	tune();
 	gSetting_AM_fix = fix;
 

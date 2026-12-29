@@ -82,6 +82,7 @@ extern const uint16_t        menu_timeout_long_500ms;
 
 extern const uint8_t         key_input_timeout_500ms;
 
+extern volatile uint32_t     gGlobalSysTickCounter;	// 10 ms
 extern const uint16_t        key_repeat_delay_10ms;
 extern const uint16_t        key_repeat_10ms;
 extern const uint16_t        key_debounce_10ms;
