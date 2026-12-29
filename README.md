@@ -8,9 +8,8 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
 **This is a personal project.** Anyone is welcome to use it, at their own risk.
 
 > **Tested in an emulator and on one real radio.** Confirmed there: clear audio on 2 m (146.520 MHz) and 70 cm (446.000 MHz), repeaters, the
-> FM radio, the weather channels, the main screen, a zone with 200 channels, PC LINK, the battery reading with a cable in, and installing.
-> Low and High are measured. The new way the spectrum works in v2.23 has only run in an emulator. Use it at your own risk and make the
-> backup first.
+> FM radio, the weather channels, the main screen, the spectrum, a zone with 200 channels, PC LINK, the battery reading with a cable in,
+> and installing. Low and High are measured. Use it at your own risk and make the backup first.
 
 ![Receiving with a zone named SHTF, its channel list, spectrum, FM radio, menu and PC LINK](images/screens.png)
 
@@ -46,7 +45,7 @@ processor). Independent and unofficial: not made or endorsed by KSUN or Quanshen
   and the number is at the top right for a moment
 - 7 makes it silent, and the picture stays
 - The spectrum works the same way on every MIKA and KITSUNE radio now
-- Tested in an emulator, not on a real radio yet
+- Works on a real radio
 
 All versions are in [CHANGELOG.md](CHANGELOG.md).
 
